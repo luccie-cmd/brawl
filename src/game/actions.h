@@ -5,7 +5,7 @@
 namespace Actions {
 void startAttack(Fighter& f, bool heavy, const Intent& inp, Fighter* opp);
 void updAttack(Fighter& f, const Intent& inp, Fighter* opp);
-bool startDodge(Fighter& f, const Intent& inp);
+bool startDodge(Fighter& f, const Intent& inp, const Fighter* opp = nullptr);
 void updDodge(Fighter& f);
 void startGB(Fighter& f);
 void updGB(Fighter& f, Fighter* opp);

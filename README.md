@@ -5,25 +5,30 @@ directional guard / parry / guard-break dueling.
 
 ## Build & run
 
-Requirements: a C++17 compiler, GLFW 3.3+ and the system OpenGL library.
-
 ```sh
-make
-./ironvow            # F11 toggles fullscreen, Esc on the title screen quits
+make                  # builds all four binaries into dist/
+./dist/linux/ironvow  # or: make run   (F11 toggles fullscreen)
 ```
 
-Sound is synthesized in-game and streamed to `pw-cat`, `paplay` or `aplay`,
-whichever is installed; without one the game runs silently.
+| Output | What |
+|---|---|
+| `dist/linux/ironvow` | Linux game (uses the system GLFW + OpenGL) |
+| `dist/linux/ironvow-relay` | Linux relay server, fully static (any x86-64 Linux) |
+| `dist/windows/ironvow.exe` | Windows 10/11 game, single standalone file |
+| `dist/windows/ironvow-relay.exe` | Windows relay server (console) |
 
-### Windows 10 / 11
+Requirements: a C++17 compiler and GLFW 3.3+ dev files for the Linux game, plus
+[zig](https://ziglang.org) and `curl` for the Windows builds and the static relay
+(GLFW for Windows is fetched and linked statically on first build). Without zig,
+`make` still builds the Linux game and a regular Linux relay. Sub-targets:
+`make linux`, `make windows`, `make run`, `make clean`.
 
-Cross-compile from Linux with `make windows` (needs [zig](https://ziglang.org) and
-`curl`; GLFW is fetched and linked statically). The result is a single
-`dist/windows/ironvow.exe` with no DLLs to ship: it only uses OpenGL, winmm and the
-Universal C Runtime that come with Windows.
+Sound is synthesized in-game: on Linux it streams to `pw-cat`, `paplay` or `aplay`
+(whichever is installed); on Windows it uses the built-in waveOut API.
 
 Optional flags: `--fullscreen`, `--demo [--stage N]` (CPU vs CPU),
-`--scene title|mode|help|select|stage|fight`, `--ticks N`, `--shot file.ppm`.
+`--scene title|mode|help|controls|online|code|select|stage|fight`, `--host`,
+`--join ADDR`, `--relay [PORT]`.
 
 ## CPU difficulty
 
@@ -49,8 +54,8 @@ Main menu > **Online**:
   client isolation, firewalled VLANs, carrier-grade NAT). Run the standalone relay
   on any machine both players can reach - a cheap VPS, or a home PC with
   **UDP port 47821** forwarded:
-  - Linux: `make relay-static`, copy `dist/linux/ironvow-relay` to the server and
-    run it (fully static, no libraries needed). `make relay` builds a local one.
+  - Linux: copy `dist/linux/ironvow-relay` (built by `make`) to the server and
+    run it - it's fully static, no libraries needed.
   - Windows: run `dist/windows/ironvow-relay.exe` from a terminal (allow it
     through Windows Firewall when asked).
 
@@ -63,8 +68,8 @@ Main menu > **Online**:
   LAN, VPN (Tailscale, ZeroTier) or a forwarded UDP port 47820.
 
 Rollback netcode with 2 frames of input delay; best under ~120 ms ping. Linux and
-Windows players can play together. Shortcuts: `./ironvow --host`,
-`./ironvow --join 192.168.1.20`, `./ironvow --relay [port]`.
+Windows players can play together. Shortcuts: `./dist/linux/ironvow --host`,
+`./dist/linux/ironvow --join 192.168.1.20`, `./dist/linux/ironvow-relay [port]`.
 
 ## Controls
 

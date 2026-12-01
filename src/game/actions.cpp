@@ -60,12 +60,22 @@ void updAttack(Fighter& f, const Intent& inp, Fighter* opp) {
   if (t >= endActive + a.recovery) { f.hasAtk = false; f.chain = 0; f.setState(St::Normal); }
 }
 
-bool startDodge(Fighter& f, const Intent& inp) {
+bool startDodge(Fighter& f, const Intent& inp, const Fighter* opp) {
   DodgeInfo d;
   if (f.onGround) {
     int dir = std::fabs(inp.mx) > 0.3f ? (int)signf(inp.mx) : 0;
     d.air = false; d.dir = dir; d.dur = dir ? 22 : 20; d.i0 = 2; d.i1 = dir ? 14 : 13;
-    f.vx = dir * 13.5f;
+    float speed = 13.5f;  // ~86 px roll
+    // Rolling toward a nearby grounded opponent carries you through and ~55 px past them.
+    if (dir && opp && opp->alive() && opp->onGround && std::fabs(opp->y - f.y) < 40) {
+      float gap = (opp->x - f.x) * dir;
+      if (gap > -10 && gap < 170) {
+        const float travelPerSpeed = 6.38f;  // sum of the 0.87/frame decay over the roll
+        speed = clampf((gap + 55) / travelPerSpeed, 13.5f, 36.f);
+        d.i1 = 16;  // stay intangible while passing through their body
+      }
+    }
+    f.vx = dir * speed;
     f.spend(10);
   } else {
     if (!f.airDash) return false;

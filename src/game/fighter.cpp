@@ -145,7 +145,7 @@ void Fighter::updNormal(Fighter* opp) {
   }
 
   if (buf[B_GB]) { buf[B_GB] = 0; Actions::startGB(*this); return; }
-  if (buf[B_DODGE]) { buf[B_DODGE] = 0; if (Actions::startDodge(*this, inp)) return; }
+  if (buf[B_DODGE]) { buf[B_DODGE] = 0; if (Actions::startDodge(*this, inp, opp)) return; }
   if (buf[B_HEAVY]) {
     buf[B_HEAVY] = 0;
     if (opp && Combat::tryParry(*this, opp)) return;
