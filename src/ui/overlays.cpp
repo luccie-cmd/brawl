@@ -28,6 +28,7 @@ Screen* screenFor(ScreenId id) {
   static PauseScreen pause;
   static ResultsScreen results;
   static OnlineScreen online;
+  static CodeScreen code;
   static LobbyScreen lobby;
   static NetFightScreen netFight;
   switch (id) {
@@ -41,6 +42,7 @@ Screen* screenFor(ScreenId id) {
     case ScreenId::Pause: return &pause;
     case ScreenId::Results: return &results;
     case ScreenId::Online: return &online;
+    case ScreenId::Code: return &code;
     case ScreenId::Lobby: return &lobby;
     case ScreenId::NetFight: return &netFight;
   }

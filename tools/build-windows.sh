@@ -39,7 +39,7 @@ fi
 # 3. Compile the game.
 CXXFLAGS="-target $TARGET -std=c++17 -O2 -I$GLFW_DIR/include"
 pids=()
-for src in $(find src -name '*.cpp'); do
+for src in $(find src -name '*.cpp' -not -path 'src/relay/*'); do
   obj="$WORK/obj/game/$(echo "${src#src/}" | tr '/' '_' | sed 's/\.cpp$/.o/')"
   if [ ! -f "$obj" ] || [ "$src" -nt "$obj" ] || [ -n "$(find src -name '*.h' -newer "$obj" -print -quit)" ]; then
     zig c++ $CXXFLAGS -c "$src" -o "$obj" &
@@ -53,5 +53,9 @@ for p in "${pids[@]}"; do wait "$p"; done
 zig c++ -target $TARGET -o "$OUT/ironvow.exe" "$WORK"/obj/game/*.o "$GLFW_LIB" \
   -lopengl32 -lgdi32 -luser32 -lshell32 -lwinmm -lws2_32 -Wl,--subsystem,windows -static
 
-rm -f "$OUT/ironvow.pdb"
-echo "Built $OUT/ironvow.exe"
+# 5. Standalone console relay server.
+zig c++ -target $TARGET -std=c++17 -O2 -o "$OUT/ironvow-relay.exe" \
+  src/relay/main.cpp src/net/relay.cpp src/net/socket.cpp src/net/stun.cpp -lws2_32 -static
+
+rm -f "$OUT"/*.pdb
+echo "Built $OUT/ironvow.exe and $OUT/ironvow-relay.exe"

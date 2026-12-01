@@ -12,6 +12,7 @@ struct Options {
   bool host = false;      // --host        : open an online lobby as host
   std::string join;       // --join ADDR   : join an online lobby
   bool fullscreen = false;
+  int relayPort = 0;      // --relay [PORT]: run as a headless relay server (no window)
 };
 
 Options parseOptions(int argc, char** argv);

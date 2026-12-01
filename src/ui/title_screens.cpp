@@ -10,7 +10,6 @@
 #include "widgets.h"
 
 namespace {
-const char* LEVELS[3] = {"SQUIRE", "KNIGHT", "WARLORD"};
 float scaleOf(const View& v) { return std::fmin(v.w / 1600.f, v.h / 900.f); }
 }  // namespace
 
@@ -38,7 +37,7 @@ void TitleScreen::draw(App& app, const View& v) {
 
 std::vector<ModeScreen::Item> ModeScreen::items(App& app) {
   return {
-      {"VERSUS CPU", std::string("OPPONENT: ") + LEVELS[app.cfg.level] + "   < >"},
+      {"VERSUS CPU", std::string("DIFFICULTY: ") + aiLevelName(app.cfg.level) + "   < >"},
       {"LOCAL VERSUS", "TWO PLAYERS - CONTROLLERS OR SHARED KEYBOARD"},
       {"ONLINE", "HOST OR JOIN A MATCH OVER THE NETWORK"},
       {"STOCKS: " + std::to_string(app.cfg.stocks), "< > TO CHANGE"},
@@ -53,7 +52,7 @@ void ModeScreen::update(App& app) {
   if (In::anyNav(In::U) >= 0) { sel = (sel + n - 1) % n; Audio::ui(); }
   if (In::anyNav(In::D) >= 0) { sel = (sel + 1) % n; Audio::ui(); }
   int dx = (In::anyNav(In::R) >= 0 ? 1 : 0) - (In::anyNav(In::L) >= 0 ? 1 : 0);
-  if (dx && sel == 0) { app.cfg.level = (app.cfg.level + dx + 3) % 3; Audio::ui(); }
+  if (dx && sel == 0) { app.cfg.level = (app.cfg.level + dx + AI_LEVELS) % AI_LEVELS; Audio::ui(); }
   if (dx && sel == 3) { app.cfg.stocks = std::max(1, std::min(5, app.cfg.stocks + dx)); Audio::ui(); }
   int id = In::anyPressed(In::CONFIRM);
   if (id >= 0) {

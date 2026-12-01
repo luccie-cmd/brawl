@@ -79,6 +79,12 @@ void textEvent(unsigned cp) {
 
 std::string typedText() { return tickText; }
 
+bool ctrlHeld() {
+  return win && (glfwGetKey(win, GLFW_KEY_LEFT_CONTROL) == GLFW_PRESS || glfwGetKey(win, GLFW_KEY_RIGHT_CONTROL) == GLFW_PRESS);
+}
+
+void setClipboard(const std::string& s) { if (win) glfwSetClipboardString(win, s.c_str()); }
+
 void poll() {
   tickKey = pendingKey;
   pendingKey = -1;

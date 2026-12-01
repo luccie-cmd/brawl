@@ -18,6 +18,10 @@ Options parseOptions(int argc, char** argv) {
     else if (a == "--shot-delay") o.shotDelay = std::atoi(next().c_str());
     else if (a == "--host") o.host = true;
     else if (a == "--join") o.join = next();
+    else if (a == "--relay") {
+      o.relayPort = 47821;
+      if (i + 1 < argc && argv[i + 1][0] != '-') o.relayPort = std::atoi(argv[++i]);
+    }
   }
   return o;
 }

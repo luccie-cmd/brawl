@@ -24,6 +24,7 @@ bool Session::join(const std::string& address) {
   state = NetState::Joining;
   joinStart_ = now();
   lastHello_ = -1;
+  cands_ = {peer};
   return true;
 }
 
@@ -75,10 +76,12 @@ void Session::poll() {
   uint8_t buf[2048];
   Addr from;
   int n;
-  while (sock_.isOpen() && (n = sock_.recv(from, buf, sizeof buf)) >= 0) handle(from, buf, n);
+  while (sock_.isOpen() && (n = sock_.recv(from, buf, sizeof buf)) >= 0)
+    if (!handleExtra(from, buf, n)) handle(from, buf, n);
   double t = now();
 
-  if (state == NetState::Joining) {
+  if (codeMode_) pollConnect(t);
+  if (state == NetState::Joining && !codeMode_) {
     if (t - lastHello_ > 0.25) {
       Writer w;
       w.put<uint32_t>((uint32_t)sizeof(GameSnap));
@@ -110,13 +113,21 @@ void Session::handle(const Addr& from, const uint8_t* data, int n) {
     uint32_t snapSize = r.get<uint32_t>();
     Writer w;
     if (ver != Pkt::VERSION || snapSize != sizeof(GameSnap)) { w.put<uint8_t>(Pkt::R_VERSION); sendTo(from, Pkt::REJECT, w); return; }
-    if (state == NetState::Connected && !(from == peer)) { w.put<uint8_t>(Pkt::R_FULL); sendTo(from, Pkt::REJECT, w); return; }
+    if (state == NetState::Connected && !(from == peer)) {
+      if (!codeMode_) { w.put<uint8_t>(Pkt::R_FULL); sendTo(from, Pkt::REJECT, w); }  // code mode: duplicate path, ignore
+      return;
+    }
     if (state != NetState::Hosting && state != NetState::Connected) return;
     peer = from;
+    relayInUse_ = relayWanted_ && from == relay_;
     state = NetState::Connected;
     lastRecv_ = now();
     sendTo(from, Pkt::WELCOME, Writer());
     return;
+  }
+  if (type == Pkt::WELCOME && state == NetState::Joining && isCand(from)) {  // first path that worked wins
+    peer = from;
+    relayInUse_ = relayWanted_ && from == relay_;
   }
   if (!(from == peer) || ver != Pkt::VERSION) return;
 

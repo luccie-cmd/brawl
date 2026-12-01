@@ -6,7 +6,7 @@
 #include "../net/netmatch.h"
 #include "../net/session.h"
 
-enum class ScreenId { Title, Mode, Help, Controls, Select, StageSel, Fight, Pause, Results, Online, Lobby, NetFight };
+enum class ScreenId { Title, Mode, Help, Controls, Select, StageSel, Fight, Pause, Results, Online, Code, Lobby, NetFight };
 
 struct App;
 struct Screen {
@@ -38,6 +38,7 @@ struct App {
   std::unique_ptr<Session> net;         // online session (null when offline)
   std::unique_ptr<NetMatch> netMatch;   // active online match
   std::string joinAddr;                 // last address typed on the Online screen
+  std::string relayAddr;                // optional relay server ("" = none)
 
   void go(ScreenId s);
   void startMatch();

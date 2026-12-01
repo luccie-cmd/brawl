@@ -32,6 +32,7 @@ class UdpSocket {
   bool isOpen() const { return fd_ != -1; }
   bool send(const Addr& to, const void* data, int len);
   int recv(Addr& from, void* buf, int cap);  // bytes, or -1 if nothing pending
+  uint16_t localPort() const;
 
  private:
   intptr_t fd_ = -1;

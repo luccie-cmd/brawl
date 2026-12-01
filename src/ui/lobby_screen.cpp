@@ -82,7 +82,10 @@ void LobbyScreen::draw(App& app, const View& v) {
   if (s->state != NetState::Connected) {
     std::string a, b;
     Col c = WHITE;
-    if (s->state == NetState::Hosting) {
+    if (s->codeMode() && s->state != NetState::Failed) {
+      a = s->status();
+      b = "YOUR FRIEND MUST ENTER YOUR CODE AND PRESS ENTER TOO";
+    } else if (s->state == NetState::Hosting) {
       a = "WAITING FOR AN OPPONENT...";
       static const std::string me = Net::localIp() + ":" + std::to_string(Net::DEFAULT_PORT);
       b = "SHARE YOUR ADDRESS: " + me;
@@ -125,7 +128,7 @@ void LobbyScreen::draw(App& app, const View& v) {
   std::string st = std::string("STAGE: ") + STAGES[stage].name + (s->isHost && !s->mine.ready ? "   (UP / DOWN)" : "");
   std::string stocks = "STOCKS: " + std::to_string(s->isHost ? s->mine.stocks : s->theirs.stocks);
   UI::text(st + "     " + stocks, cx, iy, 22 * sc, hex(0xf1c46a), CENTER, 0.15f);
-  UI::text("CONNECTED TO " + s->peer.str() + "   -   PING " + std::to_string(s->pingMs) + " MS", cx, iy + 36 * sc,
+  UI::text((s->viaRelay() ? "CONNECTED VIA RELAY " : "CONNECTED TO ") + s->peer.str() + "   -   PING " + std::to_string(s->pingMs) + " MS", cx, iy + 36 * sc,
            15 * sc, withA(WHITE, 0.6f), CENTER, 0.13f);
   UI::hint(s->mine.ready ? "WAITING FOR RIVAL...     B / ESC UNREADY"
                          : "< > CHAMPION     A / ENTER READY     B / ESC LEAVE", v);

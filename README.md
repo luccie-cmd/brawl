@@ -25,18 +25,46 @@ Universal C Runtime that come with Windows.
 Optional flags: `--fullscreen`, `--demo [--stage N]` (CPU vs CPU),
 `--scene title|mode|help|select|stage|fight`, `--ticks N`, `--shot file.ppm`.
 
+## CPU difficulty
+
+Pick it on the *Versus CPU* row of the main menu (left / right):
+
+- **Easy** - slow, hesitant, rarely guards, never parries; good for learning.
+- **Medium** - a fair fight once you know the basics.
+- **Hard** - fast reads, frequent parries and punishes.
+- **Super Hard** - frame-perfect: blocks or parries everything, counters every
+  guard break, feints whenever you'd block, and only attacks when it's
+  guaranteed. Built to be unbeatable.
+
 ## Online play
 
-Main menu > **Online**: one player picks **Host Game**, the other **Join Game** and
-types the host's address (Ctrl+V pastes). Both pick champions in the lobby, the
-host picks the stage, and the match starts once both are ready.
+Main menu > **Online**:
 
-- Same network: use the LAN address shown under Host Game.
-- Over the internet: the host forwards **UDP port 47820** and shares their public
-  IP, or both players join the same VPN (Tailscale, ZeroTier, ...).
-- Rollback netcode with 2 frames of input delay; best under ~120 ms ping.
-  Linux and Windows players can play together.
-- Shortcuts: `./ironvow --host` or `./ironvow --join 192.168.1.20`.
+- **Connect by code** (recommended, works across different WiFi / networks):
+  each game shows a code (your public + LAN address, found via a public STUN
+  server). Swap codes with your friend over any chat, type/paste theirs, and both
+  press Enter. The games punch a path through both routers (UDP hole punching) -
+  no port forwarding needed on most home, mobile and campus networks.
+- **Relay fallback** for networks that block that (strict school/office WiFi,
+  client isolation, firewalled VLANs, carrier-grade NAT). Run the standalone relay
+  on any machine both players can reach - a cheap VPS, or a home PC with
+  **UDP port 47821** forwarded:
+  - Linux: `make relay-static`, copy `dist/linux/ironvow-relay` to the server and
+    run it (fully static, no libraries needed). `make relay` builds a local one.
+  - Windows: run `dist/windows/ironvow-relay.exe` from a terminal (allow it
+    through Windows Firewall when asked).
+
+  It prints the exact address to share (found via STUN). Both players enter it
+  under *Online > Relay server*, then use *Connect by code* as usual; if no direct
+  path is found within ~1.5 s, traffic goes through the relay. The connecting
+  screen says where it's stuck (relay not answering / waiting for friend / paired).
+  Note: the relay is only used by *Connect by code*.
+- **Host on this network / Join by address**: classic direct connect for the same
+  LAN, VPN (Tailscale, ZeroTier) or a forwarded UDP port 47820.
+
+Rollback netcode with 2 frames of input delay; best under ~120 ms ping. Linux and
+Windows players can play together. Shortcuts: `./ironvow --host`,
+`./ironvow --join 192.168.1.20`, `./ironvow --relay [port]`.
 
 ## Controls
 

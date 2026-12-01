@@ -92,6 +92,14 @@ struct OnlineScreen : Screen {
   void draw(App& app, const View& v) override;
 };
 
+struct CodeScreen : Screen {
+  int t = 0, copiedT = 0;
+  std::string typed, msg;
+  void enter(App& app) override;
+  void update(App& app) override;
+  void draw(App& app, const View& v) override;
+};
+
 struct LobbyScreen : Screen {
   int t = 0;
   std::vector<Fighter> mine, theirs;

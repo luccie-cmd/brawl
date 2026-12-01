@@ -9,7 +9,7 @@
 namespace Pkt {
 constexpr uint32_t MAGIC = 0x564E5249;  // "IRNV"
 constexpr uint8_t VERSION = 1;
-enum Type : uint8_t { HELLO = 1, WELCOME, REJECT, LOBBY, START, INPUT, SNAP, BYE };
+enum Type : uint8_t { HELLO = 1, WELCOME, REJECT, LOBBY, START, INPUT, SNAP, BYE, PUNCH };
 enum Reject : uint8_t { R_VERSION = 1, R_FULL = 2 };
 }  // namespace Pkt
 

@@ -134,3 +134,11 @@ int UdpSocket::recv(Addr& from, void* buf, int cap) {
   from.port = ntohs(a.sin_port);
   return n;
 }
+
+uint16_t UdpSocket::localPort() const {
+  if (fd_ == -1) return 0;
+  sockaddr_in a{};
+  socklen_t len = sizeof a;
+  if (getsockname((decltype(socket(0, 0, 0)))fd_, (sockaddr*)&a, &len) != 0) return 0;
+  return ntohs(a.sin_port);
+}
