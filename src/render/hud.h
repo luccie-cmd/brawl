@@ -1,0 +1,11 @@
+// In-match HUD: player panels (damage %, stocks, stamina), off-screen bubbles, countdown.
+#pragma once
+#include "../core/color.h"
+#include "camera.h"
+
+class Game;
+
+namespace HUD {
+Col pctColor(float pct);
+void draw(Game& g, const View& v);
+}  // namespace HUD

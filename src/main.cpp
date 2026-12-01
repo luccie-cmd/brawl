@@ -1,0 +1,105 @@
+// Ironvow — entry point: window, GL context, fixed 60 Hz simulation loop.
+#include <algorithm>
+#include <cstdio>
+#include "core/audio.h"
+#include "core/input.h"
+#include "debug.h"
+#include "gfx/draw.h"
+#include "gfx/gl.h"
+#include "ui/app.h"
+
+namespace {
+GLFWwindow* window = nullptr;
+int winX = 100, winY = 100, winW = 1600, winH = 900;
+
+void toggleFullscreen() {
+  GLFWmonitor* mon = glfwGetWindowMonitor(window);
+  if (mon) {
+    glfwSetWindowMonitor(window, nullptr, winX, winY, winW, winH, 0);
+  } else {
+    glfwGetWindowPos(window, &winX, &winY);
+    glfwGetWindowSize(window, &winW, &winH);
+    GLFWmonitor* m = glfwGetPrimaryMonitor();
+    const GLFWvidmode* vm = glfwGetVideoMode(m);
+    glfwSetWindowMonitor(window, m, 0, 0, vm->width, vm->height, vm->refreshRate);
+  }
+}
+
+void onKey(GLFWwindow*, int key, int, int action, int) {
+  if (key == GLFW_KEY_F11 && action == GLFW_PRESS) toggleFullscreen();
+}
+
+ScreenId sceneId(const std::string& s) {
+  if (s == "mode") return ScreenId::Mode;
+  if (s == "help") return ScreenId::Help;
+  if (s == "select") return ScreenId::Select;
+  if (s == "stage") return ScreenId::StageSel;
+  return ScreenId::Title;
+}
+}  // namespace
+
+int main(int argc, char** argv) {
+  Options opt = parseOptions(argc, argv);
+  if (!glfwInit()) { std::fprintf(stderr, "Failed to initialise GLFW\n"); return 1; }
+  glfwWindowHint(GLFW_SAMPLES, 4);
+  glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 2);
+  glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 1);
+  if (const GLFWvidmode* vm = glfwGetVideoMode(glfwGetPrimaryMonitor())) {
+    if (vm->width < 1700 || vm->height < 1000) { winW = vm->width * 85 / 100; winH = winW * 9 / 16; }
+  }
+  window = glfwCreateWindow(winW, winH, "Ironvow", opt.fullscreen ? glfwGetPrimaryMonitor() : nullptr, nullptr);
+  if (!window) { std::fprintf(stderr, "Failed to create window\n"); glfwTerminate(); return 1; }
+  glfwMakeContextCurrent(window);
+  glfwSwapInterval(1);
+  glfwSetKeyCallback(window, onKey);
+
+  D::init();
+  In::init(window);
+  Audio::init();
+
+  App app;
+  if (opt.demo || opt.scene == "fight") {
+    app.cfg.players[0] = {0, -1, true};
+    app.cfg.players[1] = {1, -1, true};
+    app.cfg.stage = opt.stage % NSTAGES;
+    app.cfg.level = 2;
+    app.startMatch();
+  } else {
+    app.go(sceneId(opt.scene));
+  }
+  for (int i = 0; i < opt.ticks; i++) { In::poll(); app.screen->update(app); app.frame++; }
+
+  const double STEP = 1.0 / 60.0;
+  double acc = 0, last = glfwGetTime();
+  while (!glfwWindowShouldClose(window) && !app.quit) {
+    glfwPollEvents();
+    double now = glfwGetTime();
+    acc += std::min(0.25, now - last);
+    last = now;
+    int n = 0;
+    while (acc >= STEP && n < 5) {
+      In::poll();
+      app.screen->update(app);
+      app.frame++;
+      acc -= STEP; n++;
+      if (app.quit) break;
+    }
+    if (n == 5) acc = 0;
+
+    int fbw, fbh, ww, wh;
+    glfwGetFramebufferSize(window, &fbw, &fbh);
+    glfwGetWindowSize(window, &ww, &wh);
+    if (ww <= 0 || wh <= 0) continue;  // minimised
+    D::beginFrame(fbw, fbh, (float)ww, (float)wh);
+    app.screen->draw(app, View{0, 0, (float)ww, (float)wh});
+    D::endFrame();
+    if (!opt.shot.empty()) { saveScreenshot(opt.shot, fbw, fbh); break; }
+    glfwSwapBuffers(window);
+  }
+
+  app.game.reset();
+  Audio::shutdown();
+  glfwDestroyWindow(window);
+  glfwTerminate();
+  return 0;
+}

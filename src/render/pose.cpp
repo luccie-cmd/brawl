@@ -1,0 +1,140 @@
+#include "pose.h"
+#include <cmath>
+
+namespace {
+WPose mixW(const WPose& a, const WPose& b, float t) {
+  return {lerpf(a.gx, b.gx, t), lerpf(a.gy, b.gy, t), lerpf(a.ang, b.ang, t), lerpf(a.phi, b.phi, t)};
+}
+WPose relax(float h) { return {14, -h * 0.5f, 0.95f, 0}; }
+WPose stanceKey(int dir, float h) {
+  if (dir == HIGH) return {8, -h * 0.84f, -1.3f, 0};
+  if (dir == LOW) return {16, -h * 0.47f, 0.6f, 0};
+  return {20, -h * 0.63f, -0.32f, 0};
+}
+// B = windup peak, C = end of the active swing.
+WPose keyB(int dir, float h) {
+  if (dir == HIGH) return {-6, -h * 1.0f, -2.55f, 0};
+  if (dir == MID) return {-16, -h * 0.66f, -0.12f, 2.85f};
+  return {-10, -h * 0.36f, 2.45f, 0};
+}
+WPose keyC(int dir, float h) {
+  if (dir == HIGH) return {26, -h * 0.5f, 0.75f, 0};
+  if (dir == MID) return {30, -h * 0.6f, 0.05f, -0.45f};
+  return {28, -h * 0.66f, -0.95f, 0};
+}
+
+WPose attackPose(Fighter& f, const WPose& base, Pose& P) {
+  const Attack& a = f.atk;
+  float h = f.h();
+  int t = f.t;
+  WPose B = keyB(a.dir, h), C = keyC(a.dir, h);
+  if (a.heavy) {
+    B.ang += a.dir == LOW ? 0.25f : a.dir == HIGH ? -0.25f : 0;
+    B.gx -= 6;
+  }
+  if (t < a.windup) {
+    float k = easeOut((float)t / a.windup);
+    P.lean = -0.14f * k * (a.heavy ? 1.4f : 1.f);
+    return mixW(f.anim.hasAtkFrom ? f.anim.atkFrom : base, B, k);
+  }
+  if (t < a.windup + a.active) {
+    P.lean = 0.18f;
+    return mixW(B, C, easeOut((float)(t - a.windup + 1) / a.active));
+  }
+  float k = std::fmin(1.f, (float)(t - a.windup - a.active) / a.recovery);
+  P.lean = 0.18f * (1 - k);
+  return mixW(C, base, easeInOut(k));
+}
+
+void setFeet(Pose& P, float a0, float a1, float b0, float b1) {
+  P.feet[0][0] = a0; P.feet[0][1] = a1; P.feet[1][0] = b0; P.feet[1][1] = b1;
+}
+
+void feet(Fighter& f, Pose& P) {
+  St st = f.state;
+  float run = f.anim.run;
+  if (P.tuck) return setFeet(P, -8, -34, 8, -30);
+  if (!f.onGround && st != St::Grabbed) {
+    if (st == St::Hitstun) return setFeet(P, -18, -10, 20, -6);
+    bool up = f.vy < 0;
+    return setFeet(P, -12, up ? -18.f : -8.f, 14, up ? -28.f : -14.f);
+  }
+  if (st == St::Attack && f.hasAtk && f.t >= f.atk.windup) return setFeet(P, -24, 0, 26, 0);
+  if (std::fabs(f.vx) > 0.6f && st == St::Normal) {
+    float s = clampf(std::fabs(f.vx) / f.def->speed, 0.25f, 1), amp = f.guard ? 14.f : 24.f;
+    P.hipY -= std::fabs(std::cos(run)) * 3 * s;
+    P.lean += 0.12f * s * signf(f.vx * f.facing);
+    return setFeet(P, std::sin(run) * amp * s - 2, -std::fmax(0.f, std::cos(run)) * 14 * s,
+                   std::sin(run + PI) * amp * s + 4, -std::fmax(0.f, std::cos(run + PI)) * 14 * s);
+  }
+  setFeet(P, -14, 0, 16, 0);
+}
+}  // namespace
+
+namespace PoseSys {
+Pose compute(Fighter& f) {
+  float h = f.h();
+  Anim& A = f.anim;
+  St st = f.state;
+  int t = f.t;
+  Pose P;
+  P.hipY = -h * 0.48f;
+  WPose base = mixW(relax(h), stanceKey(f.stance, h), 0.5f + 0.5f * A.guardT);
+  WPose w = base;
+  float smooth = 0.3f;
+
+  if (st == St::Attack && f.hasAtk) { w = attackPose(f, base, P); smooth = 1; }
+  else if (st == St::Hitstun) {
+    P.lean = -0.35f; w = mixW(base, relax(h), 0.6f);
+    if (f.stunKb > 13) P.rot = A.spin;
+  } else if (st == St::Stagger) {
+    P.lean = -0.3f + std::sin(t * 0.3f) * 0.08f;
+    w = {6, -h * 0.42f, 1.25f, 0};
+  } else if (st == St::Parry) {
+    P.lean = 0.12f; w = {24, -h * 0.82f, -0.9f, 0}; smooth = 0.6f;
+  } else if (st == St::Blockstun) {
+    P.lean = -0.12f;
+  } else if (st == St::GB || st == St::Grabbing) {
+    P.lean = st == St::GB ? 0.25f : 0.1f; w = mixW(base, relax(h), 0.8f); P.reach = true;
+  } else if (st == St::Grabbed) {
+    P.lean = -0.4f; w = relax(h);
+  } else if (st == St::Dodge) {
+    const DodgeInfo& d = f.dodge;
+    float k = (float)t / d.dur;
+    if (!d.air && d.dir) { P.rot = k * TAU * d.dir * f.facing; P.tuck = true; P.hipY = -h * 0.4f; }
+    else if (!d.air) { P.lean = -0.3f; P.alpha = 0.55f; }
+    else { P.alpha = 0.6f; P.sx = 1 + 0.15f * std::sin(k * PI); }
+  }
+  if (f.exhausted && st == St::Normal) { P.lean += 0.18f; w = mixW(w, relax(h), 0.5f); }
+  if (st == St::Normal && f.onGround) P.hipY += std::sin(A.t * 0.08f) * 1.2f + 3 * A.guardT;
+  P.lean += std::sin(A.t * 0.06f) * 0.015f;
+
+  feet(f, P);
+  A.w = smooth >= 1 || !A.hasW ? w : mixW(A.w, w, smooth);
+  A.hasW = true;
+  P.w = A.w;
+  return P;
+}
+
+// Upper-body local point -> world point (mirrors the renderer's transforms).
+Vec2 toWorld(const Fighter& f, const Pose& P, Vec2 pt, bool upper) {
+  float x = pt.x, y = pt.y;
+  if (upper && P.lean != 0) {
+    float c = std::cos(P.lean), s = std::sin(P.lean), dy = y - P.hipY;
+    float nx = x * c - dy * s, ny = P.hipY + x * s + dy * c;
+    x = nx; y = ny;
+  }
+  if (P.rot != 0) {
+    float c = std::cos(P.rot), s = std::sin(P.rot), cy = -f.h() / 2, dy = y - cy;
+    float nx = x * c - dy * s, ny = cy + x * s + dy * c;
+    x = nx; y = ny;
+  }
+  return {f.x + f.facing * x, f.y + y};
+}
+
+Vec2 weaponPoint(const Fighter& f, const Pose& P, float dist) {
+  const WPose& w = P.w;
+  float cp = std::cos(w.phi);
+  return toWorld(f, P, {w.gx + std::cos(w.ang) * cp * dist, w.gy + std::sin(w.ang) * cp * dist}, true);
+}
+}  // namespace PoseSys
