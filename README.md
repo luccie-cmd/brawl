@@ -15,6 +15,13 @@ make
 Sound is synthesized in-game and streamed to `pw-cat`, `paplay` or `aplay`,
 whichever is installed; without one the game runs silently.
 
+### Windows 10 / 11
+
+Cross-compile from Linux with `make windows` (needs [zig](https://ziglang.org) and
+`curl`; GLFW is fetched and linked statically). The result is a single
+`dist/windows/ironvow.exe` with no DLLs to ship: it only uses OpenGL, winmm and the
+Universal C Runtime that come with Windows.
+
 Optional flags: `--fullscreen`, `--demo [--stage N]` (CPU vs CPU),
 `--scene title|mode|help|select|stage|fight`, `--ticks N`, `--shot file.ppm`.
 

@@ -1,16 +1,12 @@
 #include "audio.h"
-#include <fcntl.h>
-#include <unistd.h>
 #include <atomic>
 #include <cmath>
-#include <csignal>
 #include <cstdint>
-#include <cstdio>
 #include <cstdlib>
 #include <mutex>
 #include <thread>
-#include <string>
 #include <vector>
+#include "audio_out.h"
 
 namespace {
 constexpr int RATE = 44100;
@@ -31,7 +27,7 @@ std::vector<Voice> voices, pending;
 std::mutex mtx;
 std::thread worker;
 std::atomic<bool> running{false};
-FILE* out = nullptr;
+bool opened = false;
 
 // Matches the old WebAudio envelope: 5 ms exponential attack, exponential decay to silence.
 float envelope(const Voice& v) {
@@ -100,8 +96,7 @@ void loop() {
     for (float& x : f) x = 0;
     render(f, BLOCK);
     for (int i = 0; i < BLOCK; i++) s[i] = (int16_t)(std::tanh(f[i] * 0.55f * 1.4f) * 30000.f);
-    if (std::fwrite(s, sizeof(int16_t), BLOCK, out) != BLOCK) break;  // blocks = real-time pacing
-    std::fflush(out);
+    if (!AudioOut::write(s, BLOCK)) break;  // blocks = real-time pacing
   }
 }
 
@@ -121,34 +116,21 @@ void noise(float dur, float freq, float q, float vol, Filt flt = BP, float slide
   Voice v; v.wave = NOISE; v.filt = flt; v.f0 = freq; v.f1 = slide; v.q = q; v.dur = dur; v.vol = vol * 1.6f;
   push(v, delay);
 }
-bool has(const char* cmd) {
-  std::string c = std::string("command -v ") + cmd + " >/dev/null 2>&1";
-  return std::system(c.c_str()) == 0;
-}
 }  // namespace
 
 namespace Audio {
 void init() {
-  const char* cmd = nullptr;
-  if (has("pw-cat")) cmd = "pw-cat --playback --raw --rate 44100 --channels 1 --format s16 --latency 25ms - 2>/dev/null";
-  else if (has("paplay")) cmd = "paplay --raw --rate=44100 --channels=1 --format=s16le --latency-msec=25 2>/dev/null";
-  else if (has("aplay")) cmd = "aplay -q -t raw -f S16_LE -r 44100 -c 1 --buffer-time=40000 2>/dev/null";
-  if (!cmd) { std::fprintf(stderr, "[audio] no PCM player found; running silent\n"); return; }
-  std::signal(SIGPIPE, SIG_IGN);
-  out = popen(cmd, "w");
-  if (!out) return;
-#ifdef F_SETPIPE_SZ
-  fcntl(fileno(out), F_SETPIPE_SZ, 4096);  // keep latency low
-#endif
+  if (!AudioOut::open(RATE)) return;
+  opened = true;
   running = true;
   worker = std::thread(loop);
 }
 void shutdown() {
-  if (!out) return;
+  if (!opened) return;
   running = false;
   if (worker.joinable()) worker.join();
-  pclose(out);
-  out = nullptr;
+  AudioOut::close();
+  opened = false;
 }
 bool enabled() { return running; }
 

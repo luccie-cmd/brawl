@@ -22,7 +22,11 @@ build/%.o: src/%.cpp
 run: $(BIN)
 	./$(BIN)
 
-clean:
-	rm -rf build $(BIN)
+# Cross-compile a standalone Windows 10/11 executable (requires zig).
+windows:
+	./tools/build-windows.sh
 
-.PHONY: run clean
+clean:
+	rm -rf build dist $(BIN)
+
+.PHONY: run clean windows
