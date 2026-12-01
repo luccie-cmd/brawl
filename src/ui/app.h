@@ -3,7 +3,7 @@
 #include <memory>
 #include "../game/game.h"
 
-enum class ScreenId { Title, Mode, Help, Select, StageSel, Fight, Pause, Results };
+enum class ScreenId { Title, Mode, Help, Controls, Select, StageSel, Fight, Pause, Results };
 
 struct App;
 struct Screen {

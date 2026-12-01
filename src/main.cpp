@@ -27,11 +27,13 @@ void toggleFullscreen() {
 
 void onKey(GLFWwindow*, int key, int, int action, int) {
   if (key == GLFW_KEY_F11 && action == GLFW_PRESS) toggleFullscreen();
+  In::keyEvent(key, action);
 }
 
 ScreenId sceneId(const std::string& s) {
   if (s == "mode") return ScreenId::Mode;
   if (s == "help") return ScreenId::Help;
+  if (s == "controls") return ScreenId::Controls;
   if (s == "select") return ScreenId::Select;
   if (s == "stage") return ScreenId::StageSel;
   return ScreenId::Title;

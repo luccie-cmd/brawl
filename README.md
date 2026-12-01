@@ -38,6 +38,11 @@ Optional flags: `--fullscreen`, `--demo [--stage N]` (CPU vs CPU),
 | Stance         | Right stick         | Hold W / S (none = mid) | Up / Down          |
 | Pause          | Start               | Esc                  | Num +                 |
 
+These are the defaults. Every action can be rebound per device in
+**Main menu > Controls**; bindings are saved to `~/.config/ironvow/controls.cfg`
+(Linux) or `%APPDATA%\Ironvow\controls.cfg` (Windows). Menus always accept
+Enter / Esc so they stay reachable whatever you bind.
+
 Drop through platforms with down + jump. Heavy pressed in the matching stance
 just before an enemy hit lands is a parry.
 

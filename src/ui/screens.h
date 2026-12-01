@@ -25,6 +25,18 @@ struct HelpScreen : Screen {
   void draw(App& app, const View& v) override;
 };
 
+struct ControlsScreen : Screen {
+  int tab = 0, sel = 0, capT = 0, msgT = 0;
+  bool capturing = false;
+  std::string msg;
+  void enter(App&) override;
+  void update(App& app) override;
+  void draw(App& app, const View& v) override;
+
+ private:
+  void finishCapture(int code);
+};
+
 struct SelectScreen : Screen {
   struct Slot { int device = -1, cursor = 0; bool locked = false, cpu = false; };
   Slot slots[2];

@@ -21,6 +21,7 @@ Screen* screenFor(ScreenId id) {
   static TitleScreen title;
   static ModeScreen mode;
   static HelpScreen help;
+  static ControlsScreen controls;
   static SelectScreen select;
   static StageScreen stage;
   static FightScreen fight;
@@ -30,6 +31,7 @@ Screen* screenFor(ScreenId id) {
     case ScreenId::Title: return &title;
     case ScreenId::Mode: return &mode;
     case ScreenId::Help: return &help;
+    case ScreenId::Controls: return &controls;
     case ScreenId::Select: return &select;
     case ScreenId::StageSel: return &stage;
     case ScreenId::Fight: return &fight;

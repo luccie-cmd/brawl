@@ -11,8 +11,11 @@ namespace In {
 enum Btn { JUMP, LIGHT, HEAVY, DODGE, GB, GUARD, START, CONFIRM, BACK, L, R, U, D, NB };
 constexpr int NDEV = 6;
 
-void init(GLFWwindow* w);
+void init(GLFWwindow* w);   // also loads saved key bindings
+void keyEvent(int key, int action);  // forward from the GLFW key callback
 void poll();
+int capturedKey();          // key pressed since the last poll, or -1 (for rebinding)
+int capturedPad();          // gamepad code newly pressed on any pad, or -1
 bool held(int dev, int b);
 bool pressed(int dev, int b);
 bool nav(int dev, int b);  // pressed, or held with key-repeat
