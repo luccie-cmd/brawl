@@ -87,11 +87,14 @@ void Fighter::update(Game& g) {
     case St::GB: Actions::updGB(*this, opp); break;
     case St::Grabbing: Actions::updGrabbing(*this, inp); break;
     case St::Grabbed: Actions::updGrabbed(*this); break;
-    case St::Hitstun:
-      vx *= onGround ? 0.86f : 0.975f;
-      vx += inp.mx * 0.12f;
+    case St::Hitstun: {
+      bool launched = stunKb >= Combat::LAUNCH_KB && !onGround;
+      vx *= onGround ? 0.86f : launched ? 0.988f : 0.975f;  // launched: low drag, real flight
+      vx += inp.mx * (launched ? 0.06f : 0.12f);           // a little directional influence
+      if (launched) vy *= 0.995f;
       if (t >= stun) setState(St::Normal);
       break;
+    }
     case St::Blockstun:
       vx *= 0.85f;
       if (buf[B_HEAVY] && opp && Combat::tryParry(*this, opp)) { buf[B_HEAVY] = 0; break; }

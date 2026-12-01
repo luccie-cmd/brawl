@@ -1,6 +1,7 @@
 // Game event hub: turns gameplay events into particles, sound and popup text.
 #include <cmath>
 #include "../core/audio.h"
+#include "combat.h"
 #include "game.h"
 
 namespace {
@@ -35,6 +36,11 @@ void Game::event(Ev e, Fighter& f, const EvData& d) {
       fx.slash(d.x, d.y, d.dir, d.att->facing, d.heavy);
       fx.addShake(std::fmin(20.f, 2 + d.kb * 0.6f));
       if (d.kb > 16) fx.flashScreen(0.2f);
+      if (d.kb >= Combat::LAUNCH_KB) {  // launching hit: big impact burst
+        fx.ring(d.x, d.y, WHITE, 20, 120 + d.kb * 3, 24, 9);
+        fx.burst(d.x, d.y, 30, col, 10 + d.kb * 0.3f);
+        fx.flashScreen(std::fmin(0.45f, 0.15f + d.kb * 0.006f));
+      }
       Audio::hit(d.kb);
       break;
     }

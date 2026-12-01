@@ -32,6 +32,17 @@ void Effects::dust(float x, float y, int n, float dir) {
     add(p);
   }
 }
+void Effects::launchTrail(float x, float y, float vx, float vy, Col team) {
+  P smoke{DUST, x + frand(-6, 6), y + frand(-6, 6)};
+  smoke.vx = -vx * 0.05f + frand(-0.5f, 0.5f); smoke.vy = -vy * 0.05f + frand(-0.6f, 0.2f);
+  smoke.life = frand(24, 40); smoke.max = 40; smoke.r = frand(8, 15); smoke.c = rgb255(235, 230, 225);
+  add(smoke);
+  P streak{STREAK, x, y};
+  streak.vx = vx * 0.55f; streak.vy = vy * 0.55f;
+  streak.life = 10; streak.max = 10; streak.c = team; streak.w = 6; streak.g = 0;
+  add(streak);
+}
+
 void Effects::ring(float x, float y, Col c, float r0, float r1, int life, float w) {
   P p{RING, x, y}; p.r0 = r0; p.r1 = r1; p.life = p.max = (float)life; p.c = c; p.w = w;
   add(p);

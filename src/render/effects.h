@@ -15,6 +15,7 @@ class Effects {
   void sparks(float x, float y, float dirX, int n, Col c, float speed = 10, float spread = 1.1f);
   void burst(float x, float y, int n, Col c, float speed = 8);
   void dust(float x, float y, int n, float dir = 0);
+  void launchTrail(float x, float y, float vx, float vy, Col team);  // per tick while flying
   void ring(float x, float y, Col c, float r0, float r1, int life, float w = 4);
   void slash(float x, float y, int dir, int facing, bool heavy);
   void koBlast(float x, float y, float ang, Col c);

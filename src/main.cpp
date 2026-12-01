@@ -114,7 +114,10 @@ int main(int argc, char** argv) {
     D::beginFrame(fbw, fbh, (float)ww, (float)wh);
     app.screen->draw(app, View{0, 0, (float)ww, (float)wh});
     D::endFrame();
-    if (!opt.shot.empty() && ++rendered > opt.shotDelay) { saveScreenshot(opt.shot, fbw, fbh); break; }
+    bool launchNow = false;
+    if (opt.shotOnLaunch && app.game)
+      for (const Fighter& f : app.game->fighters) launchNow |= f.state == St::Hitstun && f.stunKb >= 25 && f.t == 14;
+    if (!opt.shot.empty() && ++rendered > opt.shotDelay && (!opt.shotOnLaunch || launchNow)) { saveScreenshot(opt.shot, fbw, fbh); break; }
     glfwSwapBuffers(window);
   }
 

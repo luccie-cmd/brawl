@@ -17,6 +17,7 @@ Options parseOptions(int argc, char** argv) {
     else if (a == "--fullscreen") o.fullscreen = true;
     else if (a == "--shot-delay") o.shotDelay = std::atoi(next().c_str());
     else if (a == "--host") o.host = true;
+    else if (a == "--shot-on-launch") o.shotOnLaunch = true;
     else if (a == "--join") o.join = next();
     else if (a == "--relay") {
       o.relayPort = 47821;

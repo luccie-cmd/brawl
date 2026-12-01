@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cmath>
 #include "ai.h"
+#include "combat.h"
 #include "game.h"
 
 namespace {
@@ -21,7 +22,7 @@ bool AI::lightIsSafe(const Fighter& f, const Fighter& o, int windup) {
   float futureDx = std::fabs(o.x + slide - f.x);
   if (futureDx > f.def->reach - 12) return false;
   float dmg = o.damage + L.dmg;
-  float kb = L.base + dmg * L.growth * 1.2f / o.def->weight;
+  float kb = Combat::knockback(L.base, L.growth, dmg, o.def->weight);
   int stun = std::min(75, (int)std::lround(10 + kb * 1.9f));
   int myRemaining = (L.active - 1) + L.recovery;
   return stun > myRemaining + 3;

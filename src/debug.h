@@ -8,7 +8,8 @@ struct Options {
   std::string scene;      // --scene NAME  : title|mode|help|select|stage|fight
   int ticks = 0;          // --ticks N     : fast-forward N updates before the first frame
   std::string shot;       // --shot FILE   : write a frame to FILE (PPM) and exit
-  int shotDelay = 0;      // --shot-delay N: render N frames (real time) before the screenshot
+  int shotDelay = 0;
+  bool shotOnLaunch = false;  // --shot-on-launch: capture when someone is sent flying      // --shot-delay N: render N frames (real time) before the screenshot
   bool host = false;      // --host        : open an online lobby as host
   std::string join;       // --join ADDR   : join an online lobby
   bool fullscreen = false;

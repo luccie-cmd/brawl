@@ -5,6 +5,11 @@
 class Game;
 
 namespace Combat {
+// Knockback at `pct` damage. The (1 + pct/100) term makes it accelerate: x2 at
+// 100%, x3 at 200% - fighters at high damage get sent flying.
+float knockback(float base, float growth, float pct, float weight);
+constexpr float LAUNCH_KB = 18;  // at/above this a fighter is "launched": low drag, tumbling flight
+
 Rect hitbox(const Fighter& f);
 void check(Game& g);
 void resolve(Fighter& att, Fighter& def, Game& g);

@@ -8,6 +8,11 @@ const float ANG[3] = {62, 36, 18};  // launch angle per direction (high, mid, lo
 }
 
 namespace Combat {
+float knockback(float base, float growth, float pct, float weight) {
+  float kb = base + pct * growth * 1.2f * (1 + pct / 100.f) / weight;
+  return std::min(kb, 80.f);
+}
+
 Rect hitbox(const Fighter& f) {
   const Attack& a = f.atk;
   float r = f.def->reach, h = f.h();
@@ -57,7 +62,7 @@ void resolve(Fighter& att, Fighter& def, Game& g) {
   float dmg = d.dmg * (def.exhausted ? 1.15f : 1.f);
   def.damage += dmg;
   att.stats.dealt += dmg;
-  float kb = d.base + def.damage * d.growth * 1.2f / def.def->weight;
+  float kb = knockback(d.base, d.growth, def.damage, def.def->weight);
   float ang = ANG[a.dir];
   if (a.air && a.dir == LOW) ang = -50;  // spike
   if (a.air && a.dir == HIGH) ang = 72;
@@ -65,7 +70,7 @@ void resolve(Fighter& att, Fighter& def, Game& g) {
   launch(def, kb, ang, (float)dirX);
   EvData e; e.att = &att; e.kb = kb; e.heavy = heavy; e.x = def.x - dirX * 6.f; e.y = cy; e.dir = a.dir;
   g.event(Ev::Hit, def, e);
-  g.hitstop((int)std::lround(heavy ? 6 + kb * 0.25f : 3 + kb * 0.1f));
+  g.hitstop(std::min(20, (int)std::lround(heavy ? 6 + kb * 0.25f : 3 + kb * 0.1f)));
 }
 
 void launch(Fighter& f, float kb, float angDeg, float dirX) {
@@ -143,7 +148,7 @@ void throwTarget(Fighter& att, Fighter& def, int dir) {
   bool ex = def.exhausted;
   att.grabTarget = nullptr; def.grabbedBy = nullptr;
   def.damage += ex ? 9 : 5;
-  float kb = (ex ? 8 : 5.5f) + def.damage * (ex ? 0.085f : 0.055f) / def.def->weight;
+  float kb = knockback(ex ? 8 : 5.5f, ex ? 0.07f : 0.046f, def.damage, def.def->weight);
   launch(def, kb, 38, (float)dir);
   if (ex) def.stun += 12;
   att.setState(St::Normal);

@@ -70,6 +70,11 @@ void Game::step(const Intent in[2]) {
 void Game::tickVisuals(bool full) {
   if (quiet) return;
   if (full) for (Fighter& f : fighters) FR::tick(f);
+  for (Fighter& f : fighters) {  // smoke trail behind launched fighters
+    float sp = std::hypot(f.vx, f.vy);
+    if (full && f.state == St::Hitstun && f.stunKb >= Combat::LAUNCH_KB && sp > 6)
+      fx.launchTrail(f.x, f.y - f.h() * 0.5f, f.vx, f.vy, f.team);
+  }
   fx.update();
   SR::update(stageFx, cam);
   cam.update(fighters, fx.shake);
