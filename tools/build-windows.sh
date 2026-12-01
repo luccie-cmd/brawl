@@ -51,7 +51,7 @@ for p in "${pids[@]}"; do wait "$p"; done
 
 # 4. Link: GUI subsystem (no console window), everything static.
 zig c++ -target $TARGET -o "$OUT/ironvow.exe" "$WORK"/obj/game/*.o "$GLFW_LIB" \
-  -lopengl32 -lgdi32 -luser32 -lshell32 -lwinmm -Wl,--subsystem,windows -static
+  -lopengl32 -lgdi32 -luser32 -lshell32 -lwinmm -lws2_32 -Wl,--subsystem,windows -static
 
 rm -f "$OUT/ironvow.pdb"
 echo "Built $OUT/ironvow.exe"

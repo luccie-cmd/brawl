@@ -25,6 +25,19 @@ Universal C Runtime that come with Windows.
 Optional flags: `--fullscreen`, `--demo [--stage N]` (CPU vs CPU),
 `--scene title|mode|help|select|stage|fight`, `--ticks N`, `--shot file.ppm`.
 
+## Online play
+
+Main menu > **Online**: one player picks **Host Game**, the other **Join Game** and
+types the host's address (Ctrl+V pastes). Both pick champions in the lobby, the
+host picks the stage, and the match starts once both are ready.
+
+- Same network: use the LAN address shown under Host Game.
+- Over the internet: the host forwards **UDP port 47820** and shares their public
+  IP, or both players join the same VPN (Tailscale, ZeroTier, ...).
+- Rollback netcode with 2 frames of input delay; best under ~120 ms ping.
+  Linux and Windows players can play together.
+- Shortcuts: `./ironvow --host` or `./ironvow --join 192.168.1.20`.
+
 ## Controls
 
 | Action         | Controller          | Keyboard P1          | Keyboard P2           |

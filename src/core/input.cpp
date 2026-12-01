@@ -13,7 +13,8 @@ struct Dev {
 };
 GLFWwindow* win = nullptr;
 Dev devs[In::NDEV];
-int pendingKey = -1, tickKey = -1;  // most recent key press (for rebinding)
+int pendingKey = -1, tickKey = -1;  // most recent key press (rebinding / text editing)
+std::string pendingText, tickText;
 
 // Menu keys are fixed so the UI can never become unreachable.
 const std::vector<int> MENU_CONFIRM[2] = {{GLFW_KEY_ENTER, GLFW_KEY_SPACE}, {GLFW_KEY_KP_ENTER, GLFW_KEY_KP_0}};
@@ -69,12 +70,20 @@ namespace In {
 void init(GLFWwindow* w) { win = w; Bind::load(); }
 
 void keyEvent(int key, int action) {
-  if (action == GLFW_PRESS && key != GLFW_KEY_UNKNOWN) pendingKey = key;
+  if ((action == GLFW_PRESS || action == GLFW_REPEAT) && key != GLFW_KEY_UNKNOWN) pendingKey = key;
 }
+
+void textEvent(unsigned cp) {
+  if (cp >= 32 && cp < 127 && pendingText.size() < 256) pendingText += (char)cp;
+}
+
+std::string typedText() { return tickText; }
 
 void poll() {
   tickKey = pendingKey;
   pendingKey = -1;
+  tickText.swap(pendingText);
+  pendingText.clear();
   for (int i = 0; i < NDEV; i++) {
     Dev& d = devs[i];
     for (int b = 0; b < NB; b++) d.prev[b] = d.held[b];

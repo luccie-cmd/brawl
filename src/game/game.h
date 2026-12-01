@@ -28,6 +28,7 @@ class Game {
   StageFx stageFx;
   int frame = 0, stop = 0, countdown = COUNT, fightT = 0, over = 0, slowmo = 0;
   Fighter* winner = nullptr;
+  bool quiet = false;  // rollback re-simulation: no audio / effects / animation
 
   explicit Game(const MatchCfg& c);
   Game(const Game&) = delete;
@@ -36,7 +37,8 @@ class Game {
   Fighter* opponentOf(const Fighter* f);
   void hitstop(int n) { if (n > stop) stop = n; }
   void event(Ev e, Fighter& f, const EvData& d);
-  void update();
+  void update();                    // local play: gathers inputs itself
+  void step(const Intent in[2]);    // one tick with given inputs (online play)
   void draw(const View& v);
 
  private:

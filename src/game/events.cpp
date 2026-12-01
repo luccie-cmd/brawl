@@ -8,6 +8,7 @@ Col c255(int r, int g, int b) { return rgb255((float)r, (float)g, (float)b); }
 }
 
 void Game::event(Ev e, Fighter& f, const EvData& d) {
+  if (quiet) return;
   float cx = f.x, cy = f.y - f.h() * 0.55f, top = f.y - f.h() - 58;
   switch (e) {
     case Ev::Jump:

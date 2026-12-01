@@ -40,6 +40,7 @@ std::vector<ModeScreen::Item> ModeScreen::items(App& app) {
   return {
       {"VERSUS CPU", std::string("OPPONENT: ") + LEVELS[app.cfg.level] + "   < >"},
       {"LOCAL VERSUS", "TWO PLAYERS - CONTROLLERS OR SHARED KEYBOARD"},
+      {"ONLINE", "HOST OR JOIN A MATCH OVER THE NETWORK"},
       {"STOCKS: " + std::to_string(app.cfg.stocks), "< > TO CHANGE"},
       {"CONTROLS", "REBIND KEYBOARD AND CONTROLLER"},
       {"HOW TO PLAY", "THE ART OF THE DUEL"},
@@ -53,14 +54,15 @@ void ModeScreen::update(App& app) {
   if (In::anyNav(In::D) >= 0) { sel = (sel + 1) % n; Audio::ui(); }
   int dx = (In::anyNav(In::R) >= 0 ? 1 : 0) - (In::anyNav(In::L) >= 0 ? 1 : 0);
   if (dx && sel == 0) { app.cfg.level = (app.cfg.level + dx + 3) % 3; Audio::ui(); }
-  if (dx && sel == 2) { app.cfg.stocks = std::max(1, std::min(5, app.cfg.stocks + dx)); Audio::ui(); }
+  if (dx && sel == 3) { app.cfg.stocks = std::max(1, std::min(5, app.cfg.stocks + dx)); Audio::ui(); }
   int id = In::anyPressed(In::CONFIRM);
   if (id >= 0) {
     if (sel <= 1) { Audio::confirm(); app.owner = id; app.mode = sel; app.go(ScreenId::Select); return; }
-    if (sel == 2) { app.cfg.stocks = app.cfg.stocks % 5 + 1; Audio::ui(); }
-    if (sel == 3) { Audio::confirm(); app.go(ScreenId::Controls); return; }
-    if (sel == 4) { Audio::confirm(); app.go(ScreenId::Help); return; }
-    if (sel == 5) { app.quit = true; return; }
+    if (sel == 2) { Audio::confirm(); app.owner = id; app.go(ScreenId::Online); return; }
+    if (sel == 3) { app.cfg.stocks = app.cfg.stocks % 5 + 1; Audio::ui(); }
+    if (sel == 4) { Audio::confirm(); app.go(ScreenId::Controls); return; }
+    if (sel == 5) { Audio::confirm(); app.go(ScreenId::Help); return; }
+    if (sel == 6) { app.quit = true; return; }
   }
   if (In::anyPressed(In::BACK) >= 0) { Audio::back(); app.go(ScreenId::Title); }
 }
@@ -69,9 +71,9 @@ void ModeScreen::draw(App& app, const View& v) {
   float s = scaleOf(v), cx = v.x + v.w / 2;
   UI::title("IRONVOW", cx, v.y + v.h * 0.15f, 100 * s, 8 * s);
   auto it = items(app);
-  float bw = 560 * s, bh = 72 * s;
+  float bw = 560 * s, bh = 64 * s;
   for (size_t i = 0; i < it.size(); i++)
-    UI::button(it[i].label, cx - bw / 2, v.y + v.h * 0.26f + i * (bh + 14 * s), bw, bh, (int)i == sel, it[i].sub);
+    UI::button(it[i].label, cx - bw / 2, v.y + v.h * 0.25f + i * (bh + 11 * s), bw, bh, (int)i == sel, it[i].sub);
   UI::hint("MOVE: STICK / D-PAD / ARROWS     SELECT: A / ENTER     BACK: B / ESC", v);
 }
 

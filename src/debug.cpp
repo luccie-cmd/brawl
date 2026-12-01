@@ -15,6 +15,9 @@ Options parseOptions(int argc, char** argv) {
     else if (a == "--ticks") o.ticks = std::atoi(next().c_str());
     else if (a == "--shot") o.shot = next();
     else if (a == "--fullscreen") o.fullscreen = true;
+    else if (a == "--shot-delay") o.shotDelay = std::atoi(next().c_str());
+    else if (a == "--host") o.host = true;
+    else if (a == "--join") o.join = next();
   }
   return o;
 }

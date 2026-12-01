@@ -1,9 +1,12 @@
 // Application shell: screen routing, menu config and the live match.
 #pragma once
 #include <memory>
+#include <string>
 #include "../game/game.h"
+#include "../net/netmatch.h"
+#include "../net/session.h"
 
-enum class ScreenId { Title, Mode, Help, Controls, Select, StageSel, Fight, Pause, Results };
+enum class ScreenId { Title, Mode, Help, Controls, Select, StageSel, Fight, Pause, Results, Online, Lobby, NetFight };
 
 struct App;
 struct Screen {
@@ -32,9 +35,13 @@ struct App {
   MatchCfg cfg;
   std::unique_ptr<Game> game;
   Backdrop bg[NSTAGES];
+  std::unique_ptr<Session> net;         // online session (null when offline)
+  std::unique_ptr<NetMatch> netMatch;   // active online match
+  std::string joinAddr;                 // last address typed on the Online screen
 
   void go(ScreenId s);
   void startMatch();
+  void closeNet();  // leave any online session and drop its match
 };
 
 Screen* screenFor(ScreenId id);

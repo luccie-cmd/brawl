@@ -13,9 +13,11 @@ constexpr int NDEV = 6;
 
 void init(GLFWwindow* w);   // also loads saved key bindings
 void keyEvent(int key, int action);  // forward from the GLFW key callback
+void textEvent(unsigned codepoint);  // forward from the GLFW char callback (and paste)
 void poll();
 int capturedKey();          // key pressed since the last poll, or -1 (for rebinding)
 int capturedPad();          // gamepad code newly pressed on any pad, or -1
+std::string typedText();    // printable ASCII typed since the last poll
 bool held(int dev, int b);
 bool pressed(int dev, int b);
 bool nav(int dev, int b);  // pressed, or held with key-repeat

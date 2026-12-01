@@ -82,3 +82,30 @@ struct ResultsScreen : Screen {
   void update(App& app) override;
   void draw(App& app, const View& v) override;
 };
+
+struct OnlineScreen : Screen {
+  int sel = 0, t = 0;
+  bool editing = false;
+  std::string msg;
+  void enter(App& app) override;
+  void update(App& app) override;
+  void draw(App& app, const View& v) override;
+};
+
+struct LobbyScreen : Screen {
+  int t = 0;
+  std::vector<Fighter> mine, theirs;
+  void enter(App& app) override;
+  void update(App& app) override;
+  void draw(App& app, const View& v) override;
+
+ private:
+  void launch(App& app);
+};
+
+struct NetFightScreen : Screen {
+  int leaveT = 0;
+  void enter(App&) override { leaveT = 0; }
+  void update(App& app) override;
+  void draw(App& app, const View& v) override;
+};

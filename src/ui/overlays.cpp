@@ -27,6 +27,9 @@ Screen* screenFor(ScreenId id) {
   static FightScreen fight;
   static PauseScreen pause;
   static ResultsScreen results;
+  static OnlineScreen online;
+  static LobbyScreen lobby;
+  static NetFightScreen netFight;
   switch (id) {
     case ScreenId::Title: return &title;
     case ScreenId::Mode: return &mode;
@@ -37,6 +40,9 @@ Screen* screenFor(ScreenId id) {
     case ScreenId::Fight: return &fight;
     case ScreenId::Pause: return &pause;
     case ScreenId::Results: return &results;
+    case ScreenId::Online: return &online;
+    case ScreenId::Lobby: return &lobby;
+    case ScreenId::NetFight: return &netFight;
   }
   return &title;
 }
@@ -95,10 +101,23 @@ void ResultsScreen::enter(App& app) {
 void ResultsScreen::update(App& app) {
   t++;
   for (Fighter& h : hero) { h.anim.t++; FR::tick(h); }
-  if (In::anyNav(In::U) >= 0) { sel = (sel + 2) % 3; Audio::ui(); }
-  if (In::anyNav(In::D) >= 0) { sel = (sel + 1) % 3; Audio::ui(); }
+  bool online = app.net && app.netMatch;
+  int n = online ? 2 : 3;
+  if (online) {
+    // Keep exchanging (idle) inputs so the rival's simulation never starves.
+    app.net->poll();
+    if (app.net->state == NetState::Connected) app.netMatch->tick(Intent());
+  }
+  if (In::anyNav(In::U) >= 0) { sel = (sel + n - 1) % n; Audio::ui(); }
+  if (In::anyNav(In::D) >= 0) { sel = (sel + 1) % n; Audio::ui(); }
   if (In::anyPressed(In::CONFIRM) >= 0 && t > 30) {
     Audio::confirm();
+    if (online) {
+      bool lost = app.net->state != NetState::Connected;
+      if (sel == 0 && !lost) { app.net->match = nullptr; app.netMatch.reset(); app.go(ScreenId::Lobby); }
+      else app.go(ScreenId::Online);
+      return;
+    }
     if (sel == 0) app.startMatch();
     else if (sel == 1) app.go(ScreenId::Select);
     else app.go(ScreenId::Mode);
@@ -135,7 +154,14 @@ void ResultsScreen::draw(App& app, const View& v) {
       UI::text(std::to_string(val), tx + (i ? 1 : -1) * tw * 0.25f, y, 22 * s, WHITE, CENTER, 0.15f);
     }
   }
+  bool online = app.net && app.netMatch;
+  bool lost = online && app.net->state != NetState::Connected;
   const char* items[3] = {"REMATCH", "CHARACTER SELECT", "MAIN MENU"};
+  const char* netItems[2] = {lost ? "OPPONENT LEFT" : "BACK TO LOBBY", "LEAVE"};
   float bw = 380 * s, bh = 60 * s;
+  if (online) {
+    for (int i = 0; i < 2; i++) UI::button(netItems[i], tx - bw / 2, v.y + v.h * 0.67f + i * (bh + 14 * s), bw, bh, i == sel);
+    return;
+  }
   for (int i = 0; i < 3; i++) UI::button(items[i], tx - bw / 2, v.y + v.h * 0.67f + i * (bh + 14 * s), bw, bh, i == sel);
 }

@@ -37,12 +37,20 @@ Intent Game::intentFor(int i) {
 }
 
 void Game::update() {
+  Intent in[2] = {intentFor(0), intentFor(1)};
+  step(in);
+}
+
+// One deterministic simulation tick with externally supplied inputs (used directly
+// by online play). With `quiet` set (rollback re-simulation) no sound, particles or
+// animation are produced — only gameplay state advances.
+void Game::step(const Intent in[2]) {
   frame++;
-  for (int i = 0; i < (int)fighters.size(); i++) fighters[i].feed(intentFor(i));
+  for (int i = 0; i < (int)fighters.size(); i++) fighters[i].feed(countdown > 0 || over ? Intent() : in[i]);
   if (countdown > 0) {
-    if (countdown % 60 == 0) Audio::count(false);
+    if (countdown % 60 == 0 && !quiet) Audio::count(false);
     countdown--;
-    if (countdown == 0) { Audio::count(true); fightT = 50; }
+    if (countdown == 0) { if (!quiet) Audio::count(true); fightT = 50; }
   }
   if (fightT > 0) fightT--;
   if (over) over++;
@@ -60,6 +68,7 @@ void Game::update() {
 }
 
 void Game::tickVisuals(bool full) {
+  if (quiet) return;
   if (full) for (Fighter& f : fighters) FR::tick(f);
   fx.update();
   SR::update(stageFx, cam);

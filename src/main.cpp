@@ -6,6 +6,7 @@
 #include "debug.h"
 #include "gfx/draw.h"
 #include "gfx/gl.h"
+#include "net/socket.h"
 #include "ui/app.h"
 
 namespace {
@@ -25,15 +26,22 @@ void toggleFullscreen() {
   }
 }
 
-void onKey(GLFWwindow*, int key, int, int action, int) {
+void onKey(GLFWwindow* w, int key, int, int action, int mods) {
   if (key == GLFW_KEY_F11 && action == GLFW_PRESS) toggleFullscreen();
+  if (key == GLFW_KEY_V && action == GLFW_PRESS && (mods & GLFW_MOD_CONTROL)) {  // paste
+    if (const char* clip = glfwGetClipboardString(w)) for (const char* c = clip; *c; c++) In::textEvent((unsigned char)*c);
+    return;
+  }
   In::keyEvent(key, action);
 }
+
+void onChar(GLFWwindow*, unsigned cp) { In::textEvent(cp); }
 
 ScreenId sceneId(const std::string& s) {
   if (s == "mode") return ScreenId::Mode;
   if (s == "help") return ScreenId::Help;
   if (s == "controls") return ScreenId::Controls;
+  if (s == "online") return ScreenId::Online;
   if (s == "select") return ScreenId::Select;
   if (s == "stage") return ScreenId::StageSel;
   return ScreenId::Title;
@@ -54,8 +62,10 @@ int main(int argc, char** argv) {
   glfwMakeContextCurrent(window);
   glfwSwapInterval(1);
   glfwSetKeyCallback(window, onKey);
+  glfwSetCharCallback(window, onChar);
 
   D::init();
+  Net::init();
   In::init(window);
   Audio::init();
 
@@ -66,6 +76,11 @@ int main(int argc, char** argv) {
     app.cfg.stage = opt.stage % NSTAGES;
     app.cfg.level = 2;
     app.startMatch();
+  } else if (opt.host || !opt.join.empty()) {
+    app.net = std::make_unique<Session>();
+    bool ok = opt.host ? app.net->host(Net::DEFAULT_PORT) : app.net->join(opt.join);
+    if (!opt.host) app.joinAddr = opt.join;
+    app.go(ok ? ScreenId::Lobby : ScreenId::Online);
   } else {
     app.go(sceneId(opt.scene));
   }
@@ -73,6 +88,7 @@ int main(int argc, char** argv) {
 
   const double STEP = 1.0 / 60.0;
   double acc = 0, last = glfwGetTime();
+  int rendered = 0;
   while (!glfwWindowShouldClose(window) && !app.quit) {
     glfwPollEvents();
     double now = glfwGetTime();
@@ -95,11 +111,13 @@ int main(int argc, char** argv) {
     D::beginFrame(fbw, fbh, (float)ww, (float)wh);
     app.screen->draw(app, View{0, 0, (float)ww, (float)wh});
     D::endFrame();
-    if (!opt.shot.empty()) { saveScreenshot(opt.shot, fbw, fbh); break; }
+    if (!opt.shot.empty() && ++rendered > opt.shotDelay) { saveScreenshot(opt.shot, fbw, fbh); break; }
     glfwSwapBuffers(window);
   }
 
+  app.closeNet();
   app.game.reset();
+  Net::shutdown();
   Audio::shutdown();
   glfwDestroyWindow(window);
   glfwTerminate();
