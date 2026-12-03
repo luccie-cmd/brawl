@@ -49,7 +49,7 @@ Main menu > **Online**:
 - **Create room / Join room** use a 5-character code to play a friend.
 - **Host on this network / Join by address** work without the server (LAN, VPN).
 
-In the lobby the host picks the map: up / down to the map row, then left / right.
+Quick matches get a random map each time. In a room, the host picks the map: up / down to the map row, then left / right.
 
 No port forwarding. Players connect through `wss://brawl.luccie.dev`, switch to a
 direct UDP connection when their networks allow it, and fall back to the server

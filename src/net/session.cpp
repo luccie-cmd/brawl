@@ -1,6 +1,7 @@
 #include "session.h"
 #include <algorithm>
 #include <chrono>
+#include <random>
 #include "netmatch.h"
 #include "snapshot.h"
 
@@ -56,11 +57,16 @@ void Session::sendStart() {
 }
 
 void Session::beginStart() {
+  int lastMap = matchId ? startCfg.stage : -1;
   matchId++;
   startCfg = MatchCfg();
   startCfg.players[0] = {mine.ch, -1, false};
   startCfg.players[1] = {theirs.ch, -1, false};
   startCfg.stage = mine.stage % NSTAGES;
+  if (randomMap()) {
+    std::random_device rd;
+    do startCfg.stage = (int)(rd() % NSTAGES); while (startCfg.stage == lastMap);  // never twice in a row
+  }
   startCfg.stocks = mine.stocks;
   startCfg.seed = nowMs() * 2654435761u | 1;
   startPending = true;

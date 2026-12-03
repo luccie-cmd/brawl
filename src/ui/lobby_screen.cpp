@@ -63,7 +63,7 @@ void LobbyScreen::update(App& app) {
     if (f) { f->anim.t++; FR::tick(*f); }
 
   if (!s.mine.ready) {
-    if (s.isHost && (In::anyNav(In::U) >= 0 || In::anyNav(In::D) >= 0)) { onMap = !onMap; Audio::ui(); }
+    if (s.isHost && !s.randomMap() && (In::anyNav(In::U) >= 0 || In::anyNav(In::D) >= 0)) { onMap = !onMap; Audio::ui(); }
     int dx = (In::anyNav(In::R) >= 0 ? 1 : 0) - (In::anyNav(In::L) >= 0 ? 1 : 0);
     if (dx && s.isHost && onMap) {
       s.mine.stage = (uint8_t)((s.mine.stage + dx + NSTAGES) % NSTAGES);
@@ -90,7 +90,7 @@ void LobbyScreen::drawMaps(const Session& s, int stage, const View& v, float y, 
     D::scissor(x, y, w, h);
     UI::stageScene(maps[i], STAGES[i], View{x, y, w, h}, 0, -150, 0.5f, t);
     D::resetTransform();
-    if (!on) D::rect(x, y, w, h, withA(BLACK, 0.55f));
+    if (!on) D::rect(x, y, w, h, withA(BLACK, stage < 0 ? 0.25f : 0.55f));
     D::noScissor();
     D::roundRectStroke(x, y, w, h, 8 * sc, on ? 4 * sc : 1.5f, !on ? withA(WHITE, 0.15f) : active ? hex(0xffe2a8) : hex(0xb8843c));
     UI::text(STAGES[i].name, x + w / 2, y + h + 16 * sc, 13 * sc, on ? hex(0xffe2a8) : withA(WHITE, 0.5f), CENTER, 0.14f);
@@ -153,12 +153,12 @@ void LobbyScreen::draw(App& app, const View& v) {
     UI::text(">", sides[0].x + pw - 30 * sc, py + ph * 0.5f, 40 * sc, withA(WHITE, 0.7f), CENTER, 0.16f);
   }
   float iy = py + ph + 26 * sc;
-  UI::text(s->isHost ? "CHOOSE THE MAP" : "MAP - CHOSEN BY THE HOST", cx, iy, 18 * sc, hex(0xf1c46a), CENTER, 0.15f);
-  drawMaps(*s, stage, v, iy + 20 * sc, sc);
+  UI::text(s->randomMap() ? "RANDOM MAP" : s->isHost ? "CHOOSE THE MAP" : "MAP - CHOSEN BY THE HOST", cx, iy, 18 * sc, hex(0xf1c46a), CENTER, 0.15f);
+  drawMaps(*s, s->randomMap() ? -1 : stage, v, iy + 20 * sc, sc);
   std::string stocks = "STOCKS: " + std::to_string(s->isHost ? s->mine.stocks : s->theirs.stocks);
   UI::text(stocks + "   -   " + s->status() + "   -   PING " + std::to_string(s->pingMs) + " MS", cx, iy + 170 * sc,
            15 * sc, withA(WHITE, 0.6f), CENTER, 0.13f);
   UI::hint(s->mine.ready ? "WAITING FOR RIVAL...     B / ESC UNREADY"
-           : s->isHost   ? "UP / DOWN CHAMPION OR MAP     < > CHANGE     A / ENTER READY     B / ESC LEAVE"
+           : s->isHost && !s->randomMap() ? "UP / DOWN CHAMPION OR MAP     < > CHANGE     A / ENTER READY     B / ESC LEAVE"
                          : "< > CHAMPION     A / ENTER READY     B / ESC LEAVE", v);
 }

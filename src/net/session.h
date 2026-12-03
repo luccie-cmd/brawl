@@ -36,6 +36,7 @@ class Session {
   bool find(Find how, const std::string& code = "");  // via the matchmaking server
   std::string roomCode;                                // set once our room exists
   bool online() const { return online_; }
+  bool randomMap() const { return online_ && how_ == Find::Quick; }  // quick matches: new map every time
   bool direct() const;                                 // currently peer-to-peer (not relayed)
   std::string status() const;
 
