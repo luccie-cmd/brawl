@@ -18,7 +18,7 @@ class NetMatch;
 
 class Session {
  public:
-  static std::string server;  // matchmaking server URL (--server overrides)
+  static std::string server;  // built-in matchmaking server (--server overrides)
 
   NetState state = NetState::Off;
   bool isHost = false;
@@ -33,7 +33,8 @@ class Session {
 
   bool host(uint16_t port);
   bool join(const std::string& address);
-  bool find(Find how, const std::string& code = "");  // via the matchmaking server
+  bool find(Find how, const std::string& url, const std::string& code = "");  // via a matchmaking server
+  std::string serverUrl;
   std::string roomCode;                                // set once our room exists
   bool online() const { return online_; }
   bool direct() const;                                 // currently peer-to-peer (not relayed)

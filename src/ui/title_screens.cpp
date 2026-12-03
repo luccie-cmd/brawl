@@ -92,6 +92,7 @@ const char* RULES[] = {
     "Grab falling weapons. Each champion masters two. Throw one to interrupt, then grab another.",
     "Hold a direction while attacking: neutral, side and down are all different moves.",
     "In the air, heavy is a recovery that carries you up, and down + heavy is a ground pound.",
+    "Combos: when a light attack lands, go straight into a different attack, a jump or a dodge.",
     "You have two air jumps. Touch a wall and jump off it to get them back.",
     "Spot dodge in the air, then attack: a gravity cancel uses your ground moves mid-air.",
     "Hold heavy to charge a signature. Dodges need time to recharge, so bait them out.",
@@ -132,7 +133,7 @@ void HelpScreen::draw(App& app, const View& v) {
       word.clear();
     }
     UI::text(line, rx + 22 * s, y, px, withA(WHITE, 0.85f), LEFT, 0.12f);
-    y += 32 * s;
+    y += 29 * s;
   }
   UI::hint("PRESS B / ESC TO RETURN   -   REBIND KEYS IN MAIN MENU > CONTROLS", v);
 }

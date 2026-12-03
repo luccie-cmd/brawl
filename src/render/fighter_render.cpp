@@ -56,6 +56,8 @@ void tick(Fighter& f) {
   A.spin = f.state == St::Hitstun && f.stunKb > 13 ? A.spin - 0.22f : 0;
   if (A.flash > 0) A.flash--;
   if (A.dmgShake > 0) A.dmgShake--;
+  if (f.comboHits > 1) { A.comboN = f.comboHits; A.comboD = f.comboDmg; A.comboT = 75; }
+  else if (A.comboT > 0) A.comboT--;
   if (f.hasAtk && A.atkId != f.atk.id) { A.atkId = f.atk.id; A.atkFrom = A.w; A.hasAtkFrom = A.hasW; }
   const Attack& a = f.atk;
   bool attacking = f.state == St::Attack && f.hasAtk;

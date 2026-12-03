@@ -51,6 +51,8 @@ const char* glyphSrc(char c) {
     case '%': return "0c80 0020220200 6a8a8c6c6a";
     case ':': return "2425 2a2b";
     case '-': return "2666";
+    case '_': return "0c8c";
+    case '@': return "6a2c0a022060828868646444246848";
     case '+': return "2666 4448";
     case '/': return "0c80";
     case '(': return "40222a4c";

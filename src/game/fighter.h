@@ -34,7 +34,10 @@ struct FighterState {
   DodgeInfo dodge;
   int32_t buf[NBUF] = {};
   float dealt = 0;
-  int32_t hits = 0, kos = 0, tosses = 0;  // match statistics
+  int32_t comboHits = 0;                  // hits taken without being able to act in between
+  float comboDmg = 0;
+  int32_t comboUsed = 0;                  // own moves (bit per Slot) already landed in this combo
+  int32_t hits = 0, kos = 0, tosses = 0, bestCombo = 0;  // match statistics
 };
 
 // Weapon pose: grip, angle (0 = forward, negative = up) and phi, a depth rotation
@@ -52,6 +55,8 @@ constexpr int CAPE_N = 7;
 
 struct Anim {
   int t = 0, flash = 0, dmgShake = 0, atkId = -1;
+  int comboN = 0, comboT = 0;  // last combo taken, kept on screen for a moment
+  float comboD = 0;
   float run = 0, spin = 0;
   std::vector<TrailPt> trail;
   CapePt cape[CAPE_N];

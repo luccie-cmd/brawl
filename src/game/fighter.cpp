@@ -19,7 +19,7 @@ Fighter::Fighter(const CharDef* d, int i, float sx, float sy, Col tm, const std:
 void Fighter::respawn(bool initial) {
   FighterState s;
   s.stocks = stocks; s.atkSeq = atkSeq;
-  s.dealt = dealt; s.hits = hits; s.kos = kos; s.tosses = tosses;
+  s.dealt = dealt; s.hits = hits; s.kos = kos; s.tosses = tosses; s.bestCombo = bestCombo;
   static_cast<FighterState&>(*this) = s;
   x = initial ? spawnX : spawnX * 0.5f;
   y = initial ? spawnY : -430;
@@ -67,7 +67,7 @@ void Fighter::update(Game& g) {
       vx *= onGround ? 0.86f : launched ? 0.988f : 0.975f;  // launched: low drag, real flight
       vx += inp.mx * (launched ? 0.06f : 0.12f);            // a little directional influence
       if (launched) vy *= 0.995f;
-      if (t >= stun) setState(St::Normal);
+      if (t >= stun) { setState(St::Normal); comboHits = 0; }  // free to act: the combo is over
       break;
     }
     default: break;

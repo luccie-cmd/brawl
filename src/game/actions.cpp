@@ -2,7 +2,13 @@
 #include <cmath>
 
 namespace Actions {
-bool startAttack(Fighter& f, bool heavy, bool gc) {
+bool canCombo(const Fighter& f) {
+  if (f.state != St::Attack || !f.hasAtk || !f.atk.hit || f.atk.slot > DAIR) return false;
+  const Move& m = f.move();
+  return f.t >= m.startup + m.active;
+}
+
+bool startAttack(Fighter& f, bool heavy, bool gc, bool combo) {
   const Intent& in = f.inp;
   bool down = in.my > 0.5f, side = std::fabs(in.mx) > 0.3f;
   int slot;
@@ -11,6 +17,8 @@ bool startAttack(Fighter& f, bool heavy, bool gc) {
   else if (down) slot = GPOUND;
   else if (f.recovered) return false;
   else slot = RECOVERY;
+
+  if (combo && (f.comboUsed >> slot & 1)) return false;
 
   if (std::fabs(in.mx) > 0.1f) f.facing = in.mx > 0 ? 1 : -1;
   if (slot == RECOVERY) f.recovered = 1;
@@ -39,6 +47,12 @@ void updAttack(Fighter& f) {
     EvData e; e.heavy = f.heavyAtk(); f.emit(Ev::Swing, e);
   }
   if (a.slot == GPOUND && air && f.t > m.startup && f.t < m.startup + m.active) f.vy = m.vy;
+  // A light that landed flows into a different attack, a jump or a dodge.
+  if (canCombo(f)) {
+    if (f.buf[B_HEAVY] && startAttack(f, true, false, true)) return;
+    if (f.buf[B_LIGHT] && startAttack(f, false, false, true)) return;
+    if (f.buf[B_JUMP] || f.buf[B_DODGE]) { f.hasAtk = 0; f.setState(St::Normal); return; }
+  }
   if (f.t >= m.startup + m.active + f.recoveryOf(m)) { f.hasAtk = 0; f.setState(St::Normal); }
 }
 

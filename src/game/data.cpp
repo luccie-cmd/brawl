@@ -12,7 +12,7 @@ const CharDef CHARS[NCHARS] = {
     {SABLE, "SABLE", "Night Raven", "Fastest feet in the arena.",
      {Weapon::Saber, Weapon::Axe}, 5, 6, 3, 8, 94, 0.82f, 0x3a3446, 0x16131c, 0xc23b5a, 0x2a1636, 0xff4d7a},
     {EIRA, "EIRA", "Stormbound Blade", "Wide arcs, ground and air.",
-     {Weapon::Greatsword, Weapon::Glaive}, 7, 5, 5, 5, 104, 1.08f, 0xc9ccd6, 0x3a3f55, 0x8fb6ff, 0x4b2f7a, 0xd8b8ff},
+     {Weapon::Greatsword, Weapon::Glaive}, 6, 6, 5, 5, 104, 1.08f, 0xc9ccd6, 0x3a3f55, 0x8fb6ff, 0x4b2f7a, 0xd8b8ff},
 };
 
 const StageDef STAGES[NSTAGES] = {

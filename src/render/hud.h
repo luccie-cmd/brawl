@@ -1,4 +1,4 @@
-// In-match HUD: player panels (damage %, stocks, stamina), off-screen bubbles, countdown.
+// In-match HUD: player panels (damage colour, stocks, weapon), combo counter, off-screen bubbles, countdown.
 #pragma once
 #include "../core/color.h"
 #include "camera.h"

@@ -14,7 +14,7 @@ Stats always add up to 22. Every champion has unique signatures for both weapons
 | Isolde, Glaive of the Tide | Glaive, Saber | 4 | 7 | 4 | 7 |
 | Korvan, The Iron Bastion | Maul, Sword | 7 | 3 | 9 | 3 |
 | Sable, Night Raven | Saber, Axe | 5 | 6 | 3 | 8 |
-| Eira, Stormbound Blade | Greatsword, Glaive | 7 | 5 | 5 | 5 |
+| Eira, Stormbound Blade | Greatsword, Glaive | 6 | 6 | 5 | 5 |
 
 ## Battlefields
 
@@ -47,6 +47,9 @@ Main menu > **Online**:
 
 - **Quick match** pairs you with whoever is looking for a game.
 - **Create room / Join room** use a 5-character code to play a friend.
+- **Server** picks where your rooms and quick matches run, with its ping. Enter adds your
+  own server (`play.example.com` or `192.168.1.5:8791`). Codes for added servers look
+  like `HN5Y9@play.example.com`; friends paste the whole thing under Join room.
 - **Host on this network / Join by address** work without the server (LAN, VPN).
 
 No port forwarding. Players connect through `wss://brawl.luccie.dev`, switch to a
@@ -78,6 +81,8 @@ Rebind everything in **Main menu > Controls**.
 - Heavy in the air is a recovery; down + heavy is a ground pound.
 - Dodge with a direction on the ground is a dash; in the air it's a directional dodge.
 - Spot dodge in the air, then attack, to use a ground move mid-air (gravity cancel).
+- Combos: when a light attack lands, go straight into a different attack, a jump or a
+  dodge. Each move works once per combo.
 - Jump off walls to regain air jumps. Down + jump drops through platforms.
 
 ## Layout

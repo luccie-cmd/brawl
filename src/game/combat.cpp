@@ -36,7 +36,9 @@ void check(Game& g) {
     float k = f.def->power() * (1 + f.atk.charge * 0.005f);
     // Moves that cover both sides send the target away from the attacker.
     int dir = m.x0 < -60 && (o.x - f.x) * f.facing < 0 ? -f.facing : f.facing;
-    strike(g, f, o, m.dmg * k, m.base, m.growth * k, m.ang, m.stun, dir, (m.y0 + m.y1) / 2, m.pose, f.heavyAtk());
+    bool going = o.comboHits > 0, stale = going && (f.comboUsed >> f.atk.slot & 1);
+    f.comboUsed = (going ? f.comboUsed : 0) | 1 << f.atk.slot;
+    strike(g, f, o, m.dmg * k, m.base, m.growth * k, m.ang, stale ? 0 : m.stun, dir, (m.y0 + m.y1) / 2, m.pose, f.heavyAtk());
   }
 }
 
@@ -45,8 +47,12 @@ void strike(Game& g, Fighter& att, Fighter& def, float dmg, float base, float gr
   def.damage += dmg;
   att.dealt += dmg;
   att.hits++;
+  def.comboDmg = (def.comboHits ? def.comboDmg : 0) + dmg;
+  def.comboHits++;
+  att.bestCombo = std::max(att.bestCombo, def.comboHits);
   float kb = knockback(base, growth, def.damage, def.def->weight());
   launch(def, kb, ang, (float)dirX, stun);
+  def.stun = std::max(8, def.stun - 2 * (def.comboHits - 1));  // long combos get harder to continue
   EvData e;
   e.att = &att; e.kb = kb; e.heavy = heavy; e.dir = pose;
   e.x = def.x - dirX * 6.f; e.y = clampf(att.y + hy, def.y - def.h(), def.y - 10);

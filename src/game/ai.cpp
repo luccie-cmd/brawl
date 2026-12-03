@@ -1,6 +1,7 @@
 #include "ai.h"
 #include <algorithm>
 #include <cmath>
+#include "actions.h"
 #include "combat.h"
 #include "game.h"
 
@@ -49,7 +50,7 @@ AI::AI(int level) {
   static const Params L[AI_LEVELS] = {{40, 0.05f, 0.05f, 0.15f, 0.35f, 0.6f, 0.5f, false},
                                       {18, 0.3f, 0.4f, 0.5f, 0.75f, 0.95f, 0.08f, false},
                                       {9, 0.65f, 0.8f, 0.9f, 1.2f, 1.f, 0.f, true},
-                                      {2, 1.f, 1.f, 1.f, 1.8f, 1.f, 0.f, true}};
+                                      {2, 1.f, 1.f, 1.f, 3.f, 1.f, 0.f, true}};
   p = L[clampLevel(level)];
 }
 
@@ -60,6 +61,11 @@ Intent AI::think(Fighter& f, Fighter* o) {
   cool--; jumpCd--;
   if (idleT > 0) idleT--;
   if (recover(f, g, in) || !o->alive()) return in;
+  if (Actions::canCombo(f) && o->state == St::Hitstun) {
+    if (chainId != f.atk.id) { chainId = f.atk.id; chainOk = frand() < p.combo; }
+    if (chainOk) attack(f, *o, stuckFor(*o), in);
+    return in;
+  }
   if (defend(f, *o, in) || f.state != St::Normal) return in;
 
   // Combo a stunned target or punish a whiff: decided once per opening.
@@ -131,6 +137,7 @@ bool AI::attack(Fighter& f, Fighter& o, int window, Intent& in) {
   for (int i = 0; i < n; i++) {
     const Move& m = moveFor(*f.def, f.weapon, slots[i]);
     if (window > 0 && m.startup + 1 >= window) continue;
+    if (o.comboHits > 0 && (f.comboUsed >> slots[i] & 1)) continue;  // stale in this combo
     Vec2 to = predict(o, m.startup + 1), me = predict(f, m.startup + 1);
     if (f.onGround) me = {f.x + f.vx * 3, f.y};
     float reach = m.vx * (m.active - 1) * 0.7f;

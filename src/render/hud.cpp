@@ -1,4 +1,5 @@
 #include "hud.h"
+#include <algorithm>
 #include <cmath>
 #include <string>
 #include "../game/game.h"
@@ -31,6 +32,21 @@ void panel(const Fighter& f, float x, float y, float w, float h, bool right) {
     D::circle(sx, sy, 6.5f * S, rgb255(8, 6, 12));
     D::circle(sx, sy, 5 * S, f.team);
   }
+}
+
+// Combo counter, shown on the side of the player landing it.
+void combo(const Fighter& victim, const View& v, float top, float S) {
+  const Anim& A = victim.anim;
+  if (A.comboT <= 0) return;
+  bool left = victim.idx == 1;
+  float al = std::fmin(1.f, A.comboT / 20.f), x = left ? v.x + 34 : v.x + v.w - 34;
+  TextStyle ts;
+  ts.px = (34 + 2.f * std::min(A.comboN, 8)) * S * (victim.anim.flash > 0 ? 1.15f : 1.f);
+  ts.col = withA(A.comboN >= 5 ? hex(0xff8a3c) : hex(0xffd76a), al);
+  ts.align = left ? LEFT : RIGHT; ts.weight = 0.16f;
+  ts.outline = withA(BLACK, 0.8f * al); ts.outlineW = 2.5f;
+  Txt::draw(std::to_string(A.comboN) + " HIT COMBO", x, top, ts);
+  Txt::simple(std::to_string((int)(A.comboD + 0.5f)) + " DAMAGE", x, top + 32 * S, 15 * S, withA(WHITE, 0.85f * al), ts.align, 0.14f);
 }
 
 void offscreen(Game& g, const View& v) {
@@ -81,6 +97,7 @@ void draw(Game& g, const View& v) {
     float x = i == 0 ? v.x + 24 : v.x + v.w - pw - 24;
     panel(g.fighters[i], x, v.y + 16, pw, ph, i == 1);
   }
+  for (const Fighter& f : g.fighters) combo(f, v, v.y + ph + 50, ph / 96.f);
   offscreen(g, v);
   if (g.countdown > 0) {
     int n = (g.countdown + 59) / 60;

@@ -50,7 +50,7 @@ void LobbyScreen::update(App& app) {
   s.poll();
   if (copiedT > 0) copiedT--;
   if (s.state != NetState::Connected) {
-    if (!s.roomCode.empty() && In::capturedKey() == GLFW_KEY_C && In::ctrlHeld()) { In::setClipboard(s.roomCode); copiedT = 120; Audio::ui(); }
+    if (!s.roomCode.empty() && In::capturedKey() == GLFW_KEY_C && In::ctrlHeld()) { In::setClipboard(ServerList::invite(s.roomCode, s.serverUrl)); copiedT = 120; Audio::ui(); }
     if (In::anyPressed(In::BACK) >= 0 || (s.state == NetState::Failed && In::anyPressed(In::CONFIRM) >= 0)) {
       Audio::back();
       app.go(ScreenId::Online);  // Online::enter closes the session
@@ -94,7 +94,9 @@ void LobbyScreen::draw(App& app, const View& v) {
     }
     if (room) {
       UI::text("ROOM CODE", cx, v.y + v.h * 0.22f, 20 * sc, withA(WHITE, 0.7f), CENTER, 0.14f);
-      UI::title(s->roomCode, cx, v.y + v.h * 0.3f, 110 * sc, 16 * sc);
+      std::string inv = ServerList::invite(s->roomCode, s->serverUrl);
+      UI::title(inv, cx, v.y + v.h * 0.3f, std::fmin(110.f, 1300.f / inv.size()) * sc, inv.size() > 5 ? 2 * sc : 16 * sc);
+      UI::text("SERVER: " + ServerList::shortName(s->serverUrl), cx, v.y + v.h * 0.58f, 15 * sc, withA(WHITE, 0.5f), CENTER, 0.13f);
     }
     float al = 0.6f + 0.4f * std::fabs(std::sin(t * 0.06f));
     UI::text(a, cx, v.y + v.h * 0.42f, 34 * sc, withA(c, s->state == NetState::Failed ? 1.f : al), CENTER, 0.15f);

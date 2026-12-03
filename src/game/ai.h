@@ -26,7 +26,8 @@ class AI {
   Params p;
   float cool = 40;
   int jumpCd = 0, idleT = 0, recoverRoll = -1, seenId = -1, spacing = 0, spaceT = 0;
-  bool dodgeRoll = false, stuck = false, stuckRoll = false;
+  int chainId = -1;
+  bool chainOk = false, dodgeRoll = false, stuck = false, stuckRoll = false;
 
   bool recover(Fighter& f, const Plat& g, Intent& in);
   bool defend(Fighter& f, Fighter& o, Intent& in);
