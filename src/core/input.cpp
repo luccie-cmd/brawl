@@ -5,7 +5,7 @@
 
 namespace {
 struct Dev {
-  float mx = 0, my = 0, sx = 0, sy = 0;
+  float mx = 0, my = 0;
   bool held[In::NB] = {}, prev[In::NB] = {};
   int rep[In::NB] = {};
   bool raw[Bind::PAD_CODES] = {}, rawPrev[Bind::PAD_CODES] = {};
@@ -33,7 +33,6 @@ void readKb(int p, Dev& d) {
   d.held[In::START] = anyKey(MENU_START[p]);
   d.mx = (d.held[In::R] ? 1.f : 0.f) - (d.held[In::L] ? 1.f : 0.f);
   d.my = (d.held[In::D] ? 1.f : 0.f) - (d.held[In::U] ? 1.f : 0.f);
-  d.sx = d.sy = 0;
   d.connected = true;
 }
 
@@ -53,7 +52,6 @@ bool readPad(int jid, Dev& d) {
   if (r[GLFW_GAMEPAD_BUTTON_DPAD_UP]) my = -1;
   if (r[GLFW_GAMEPAD_BUTTON_DPAD_DOWN]) my = 1;
   d.mx = mx; d.my = my;
-  d.sx = ax(GLFW_GAMEPAD_AXIS_RIGHT_X); d.sy = ax(GLFW_GAMEPAD_AXIS_RIGHT_Y);
   for (int b = 0; b < In::NB; b++) {
     d.held[b] = false;
     for (int c : Bind::get(Bind::PAD, b)) if (c >= 0 && c < Bind::PAD_CODES && r[c]) d.held[b] = true;
@@ -140,19 +138,8 @@ Intent intent(int dev) {
   const Dev& s = devs[dev];
   o.mx = s.mx; o.my = s.my;
   o.jump = pressed(dev, JUMP); o.light = pressed(dev, LIGHT); o.heavy = pressed(dev, HEAVY);
-  o.dodge = pressed(dev, DODGE); o.gb = pressed(dev, GB); o.guard = s.held[GUARD];
+  o.dodge = pressed(dev, DODGE); o.toss = pressed(dev, TOSS); o.heavyHeld = s.held[HEAVY];
   o.downP = o.jump && s.my > 0.5f;
-  if (dev < 2) {
-    o.stance = s.my < -0.5f ? HIGH : s.my > 0.5f ? LOW : MID;  // keyboard: hold up / down
-  } else {
-    float m = std::hypot(s.sx, s.sy);
-    if (m > 0.6f) o.stance = s.sy < -0.45f ? HIGH : s.sy > 0.45f ? LOW : MID;
-    else if (o.guard) {
-      if (s.my < -0.6f) o.stance = HIGH;
-      else if (s.my > 0.6f) o.stance = LOW;
-      else if (std::fabs(s.mx) > 0.85f && std::fabs(s.my) < 0.3f) o.stance = MID;
-    }
-  }
   return o;
 }
 }  // namespace In

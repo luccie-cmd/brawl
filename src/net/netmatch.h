@@ -1,7 +1,7 @@
 // Rollback netcode driver for one online match.
 //
 // Both peers run the same deterministic simulation and exchange only inputs
-// (with a small input delay). Missing remote inputs are predicted; when the real
+// (with a small input delay that grows with the ping). Missing remote inputs are predicted; when the real
 // input arrives and differs, the game rewinds to that frame and re-simulates
 // silently. The client sends periodic state checksums; on a mismatch (e.g. tiny
 // libm differences between platforms) the host replies with its authoritative
@@ -17,14 +17,14 @@ class Session;
 class NetMatch {
  public:
   static constexpr int RING = 128;     // frames of input / snapshot history
-  static constexpr int DELAY = 2;      // local input delay in frames
-  static constexpr int MAX_PRED = 8;   // max frames we run ahead of confirmed remote input
+  static constexpr int MAX_PRED = 10;  // max frames we run ahead of confirmed remote input
 
   NetMatch(Session& s, Game& g, int localSide);
   void tick(const Intent& local);      // once per 60 Hz tick
   void onPacket(uint8_t type, Reader& r);
 
   int localSide;
+  int delay;  // local input delay in frames, chosen from the ping (each side has its own)
   int stallTicks = 0, rollbacks = 0, resyncs = 0;
   int frame() const { return cur_; }
   int confirmed() const { return remoteContig_; }

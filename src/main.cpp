@@ -6,7 +6,6 @@
 #include "debug.h"
 #include "gfx/draw.h"
 #include "gfx/gl.h"
-#include "net/relay.h"
 #include "net/socket.h"
 #include "ui/app.h"
 
@@ -43,7 +42,6 @@ ScreenId sceneId(const std::string& s) {
   if (s == "help") return ScreenId::Help;
   if (s == "controls") return ScreenId::Controls;
   if (s == "online") return ScreenId::Online;
-  if (s == "code") return ScreenId::Code;
   if (s == "select") return ScreenId::Select;
   if (s == "stage") return ScreenId::StageSel;
   return ScreenId::Title;
@@ -52,7 +50,7 @@ ScreenId sceneId(const std::string& s) {
 
 int main(int argc, char** argv) {
   Options opt = parseOptions(argc, argv);
-  if (opt.relayPort) return Relay::runServer((uint16_t)opt.relayPort);  // headless relay mode
+  if (!opt.server.empty()) Session::server = opt.server;
   if (!glfwInit()) { std::fprintf(stderr, "Failed to initialise GLFW\n"); return 1; }
   glfwWindowHint(GLFW_SAMPLES, 4);
   glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 2);

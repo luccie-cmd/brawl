@@ -124,31 +124,33 @@ void greatsword(const CharDef& d) {
 }  // namespace
 
 namespace Weapons {
-float len(const CharDef& d) {
-  switch (d.weapon) {
+float len(Weapon w) {
+  switch (w) {
     case Weapon::Sword: return 84.f;
     case Weapon::Axe: return 98.f;
     case Weapon::Glaive: return 126.f;
     case Weapon::Maul: return 100.f;
     case Weapon::Saber: return 80.f;
     case Weapon::Greatsword: return 122.f;
+    case Weapon::Fists: return 16.f;
   }
   return 90.f;
 }
 
-void draw(const CharDef& d, bool glint) {
-  switch (d.weapon) {
+void draw(Weapon w, const CharDef& d, bool glint) {
+  switch (w) {
     case Weapon::Sword: sword(d); break;
     case Weapon::Axe: axe(d); break;
     case Weapon::Glaive: glaive(d); break;
     case Weapon::Maul: maul(d); break;
     case Weapon::Saber: saber(d); break;
     case Weapon::Greatsword: greatsword(d); break;
+    case Weapon::Fists: break;
   }
   if (!glint) return;
   D::save();
   D::additive(true);
-  D::translate(len(d) - 6, 0);
+  D::translate(len(w) - 6, 0);
   Col c = rgb255(255, 240, 190, 0.95f);
   D::radial(0, 0, 14, withA(c, 0.5f), withA(c, 0));
   for (int i = 0; i < 2; i++) {

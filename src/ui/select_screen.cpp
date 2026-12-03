@@ -11,7 +11,7 @@ const Col TEAM[2] = {hex(0xff4d5e), hex(0x3fa9ff)};
 
 Fighter makePreview(int c, int slot) {
   Fighter f(&CHARS[c], slot, 0, 0, TEAM[slot], "", 3);
-  f.onGround = true;
+  f.onGround = 1; f.weapon = CHARS[c].weapons[0];
   f.facing = slot == 0 ? 1 : -1;
   FR::tick(f);
   return f;
@@ -58,7 +58,7 @@ void SelectScreen::update(App& app) {
   t++;
   for (Fighter& f : cards) { f.anim.t++; FR::tick(f); }
   for (Fighter& f : big) { f.anim.t++; FR::tick(f); }
-  if (t % 70 == 0) for (Fighter& f : big) { f.stance = irand(3); f.guard = true; }
+  if (t % 70 == 0) for (Fighter& f : big) f.weapon = f.def->weapons[f.weapon == f.def->weapons[0]];
 
   Slot& a = slots[0];
   Slot& b = slots[1];
@@ -104,12 +104,13 @@ void SelectScreen::drawCard(int i, float x, float y, float w, float h, float s) 
   D::noScissor();
   UI::text(def.name, x + w / 2, y + h * 0.76f, 28 * s, WHITE, CENTER, 0.15f);
   UI::text(def.title, x + w / 2, y + h * 0.83f, 13 * s, hex(def.trim), CENTER, 0.13f);
-  const char* lbl[3] = {"POW", "SPD", "RCH"};
-  int val[3] = {def.power, def.spd, def.rch};
-  for (int j = 0; j < 3; j++) {
-    float sx = x + 16 * s + j * ((w - 32 * s) / 3), sy = y + h * 0.9f;
+  const char* lbl[4] = {"STR", "DEX", "DEF", "SPD"};
+  int val[4] = {def.str, def.dex, def.def, def.spd};
+  for (int j = 0; j < 4; j++) {
+    float sx = x + 16 * s + j * ((w - 32 * s) / 4), sy = y + h * 0.9f, bw = 38 * s;
     UI::text(lbl[j], sx, sy, 11 * s, withA(WHITE, 0.5f), LEFT, 0.14f);
-    for (int p = 0; p < 5; p++) D::rect(sx + p * 10 * s, sy + 10 * s, 7 * s, 5 * s, p < val[j] ? hex(def.trim) : withA(WHITE, 0.12f));
+    D::rect(sx, sy + 10 * s, bw, 5 * s, withA(WHITE, 0.12f));
+    D::rect(sx, sy + 10 * s, bw * val[j] / 10.f, 5 * s, hex(def.trim));
   }
   for (int k = 0; k < 2; k++) {
     if (slots[k].cursor != i || !(k == 0 || slots[1].cpu || slots[1].device >= 0)) continue;
@@ -126,7 +127,8 @@ void SelectScreen::drawSlot(int i, const View& v, float s) {
   const CharDef& def = CHARS[sl.cursor];
   bool joined = sl.cpu || sl.device >= 0;
   if (joined) {
-    D::scissor(x, y, pw, ph);
+    float clip = 218 * s;  // keep long weapons out of the text
+    D::scissor(i == 0 ? x : x + pw - clip, y, clip, ph);
     FR::preview(big[i], i == 0 ? x + 110 * s : x + pw - 110 * s, y + ph - 18 * s, 1.55f * s);
     D::noScissor();
   }
@@ -138,8 +140,9 @@ void SelectScreen::drawSlot(int i, const View& v, float s) {
     UI::text("TO JOIN", tx, y + 130 * s, 20 * s, withA(WHITE, 0.6f), LEFT, 0.14f);
     return;
   }
-  UI::text(def.name, tx, y + 78 * s, 38 * s, WHITE, LEFT, 0.15f);
-  UI::text(def.desc, tx, y + 116 * s, 12 * s, withA(WHITE, 0.7f), LEFT, 0.12f);
+  UI::text(def.name, tx, y + 68 * s, 36 * s, WHITE, LEFT, 0.15f);
+  UI::text(def.desc, tx, y + 122 * s, 12 * s, withA(WHITE, 0.7f), LEFT, 0.12f);
+  UI::text(std::string(weaponName(def.weapons[0])) + " + " + weaponName(def.weapons[1]), tx, y + 100 * s, 13 * s, hex(def.trim), LEFT, 0.14f);
   UI::text(sl.cpu ? "CHOSEN BY PLAYER 1" : In::label(sl.device), tx, y + 146 * s, 12 * s, withA(WHITE, 0.45f), LEFT, 0.13f);
   UI::text(sl.locked ? "READY" : "SELECTING...", tx, y + 184 * s, 22 * s, sl.locked ? hex(0x7dffa0) : withA(WHITE, 0.6f), LEFT, 0.15f);
 }

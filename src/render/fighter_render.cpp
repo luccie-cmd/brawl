@@ -1,4 +1,5 @@
 #include "fighter_render.h"
+#include <algorithm>
 #include <cmath>
 #include "../gfx/draw.h"
 #include "parts.h"
@@ -43,7 +44,7 @@ void weapon(const Fighter& f, const WPose& w, float cphi) {
   D::translate(w.gx, w.gy);
   D::rotate(w.ang);
   D::scale(cphi, 1);
-  Weapons::draw(*f.def, f.anim.glint);
+  Weapons::draw(f.weapon, *f.def, f.anim.glint);
   D::restore();
 }
 }  // namespace
@@ -51,7 +52,6 @@ void weapon(const Fighter& f, const WPose& w, float cphi) {
 namespace FR {
 void tick(Fighter& f) {
   Anim& A = f.anim;
-  A.guardT = approach(A.guardT, f.guard ? 1.f : 0.f, 0.15f);
   if (f.state == St::Normal && f.onGround) A.run += f.vx * f.facing * 0.075f;
   A.spin = f.state == St::Hitstun && f.stunKb > 13 ? A.spin - 0.22f : 0;
   if (A.flash > 0) A.flash--;
@@ -59,17 +59,18 @@ void tick(Fighter& f) {
   if (f.hasAtk && A.atkId != f.atk.id) { A.atkId = f.atk.id; A.atkFrom = A.w; A.hasAtkFrom = A.hasW; }
   const Attack& a = f.atk;
   bool attacking = f.state == St::Attack && f.hasAtk;
-  A.glint = attacking && a.heavy && f.t < a.windup && a.windup - f.t <= 13;
+  const Move& m = f.move();
+  A.glint = attacking && a.slot >= NSIG && f.t < m.startup && f.weapon != Weapon::Fists;
   Pose P = PoseSys::compute(f);
   A.pose = P; A.hasPose = true;
 
   auto& tr = A.trail;
   for (TrailPt& e : tr) e.age++;
   while (!tr.empty() && tr.front().age > 6) tr.erase(tr.begin());
-  if (attacking && f.t >= a.windup - 2 && f.t < a.windup + a.active + 2) {
-    float L = Weapons::len(*f.def);
+  if (attacking && f.t >= m.startup - 2 && f.t < m.startup + std::min(m.active, 12) + 2) {
+    float L = Weapons::len(f.weapon);
     Vec2 tip = PoseSys::weaponPoint(f, P, L), base = PoseSys::weaponPoint(f, P, L * 0.3f);
-    tr.push_back({tip.x, tip.y, base.x, base.y, 0, a.heavy});
+    tr.push_back({tip.x, tip.y, base.x, base.y, 0, f.heavyAtk()});
   }
   Parts::tickCape(f, P);
 }
@@ -81,7 +82,7 @@ void draw(const Fighter& f) {
   const Anim& A = f.anim;
   float h = f.h(), bulk = d.bulk;
   float alpha = P.alpha;
-  if (f.invuln > 0 && ((f.invuln >> 2) & 1)) alpha *= 0.4f;
+  if (f.state != St::Dodge && f.invuln > 0 && ((f.invuln >> 2) & 1)) alpha *= 0.4f;
   Col armor = hex(d.armor), dk = hex(d.dark);
 
   D::save();
@@ -101,8 +102,10 @@ void draw(const Fighter& f) {
   if (std::fabs(cphi) < 0.08f) cphi = cphi < 0 ? -0.08f : 0.08f;
   float wdx = std::cos(w.ang) * cphi, wdy = std::sin(w.ang) * cphi;
   float shY = -h * 0.76f;
-  Vec2 hf = P.reach ? Vec2(h * 0.38f, -h * 0.62f) : Vec2(w.gx, w.gy);
-  IK armB = ik(-3, shY, w.gx - wdx * 11, w.gy - wdy * 11, AL, AL, -1);
+  bool fists = f.weapon == Weapon::Fists;
+  Vec2 hf(w.gx, w.gy), hb(w.gx - wdx * 11, w.gy - wdy * 11);
+  if (fists) hb = {h * 0.1f, -h * 0.62f};  // back hand stays up
+  IK armB = ik(-3, shY, hb.x, hb.y, AL, AL, -1);
   IK armF = ik(3, shY, hf.x, hf.y, AL, AL, -1);
   bool behind = cphi < 0;
   Col darkArmor = shade(armor, -0.4f);

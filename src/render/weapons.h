@@ -3,7 +3,7 @@
 #include "../game/fighter.h"
 
 namespace Weapons {
-float len(const CharDef& d);
-void draw(const CharDef& d, bool glint);
+float len(Weapon w);
+void draw(Weapon w, const CharDef& d, bool glint);  // colours come from the champion
 void drawTrail(const Fighter& f);
 }  // namespace Weapons

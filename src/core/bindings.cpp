@@ -13,13 +13,13 @@ std::vector<int> table[Bind::NPROF][In::NB];
 
 const std::vector<Bind::Action> KB_ACTIONS = {
     {In::L, "MOVE LEFT", "left"}, {In::R, "MOVE RIGHT", "right"},
-    {In::U, "UP / HIGH STANCE", "up"}, {In::D, "DOWN / LOW STANCE", "down"},
-    {In::JUMP, "JUMP", "jump"}, {In::LIGHT, "LIGHT ATTACK", "light"}, {In::HEAVY, "HEAVY / PARRY", "heavy"},
-    {In::DODGE, "DODGE / FEINT", "dodge"}, {In::GB, "GUARD BREAK", "gb"}, {In::GUARD, "GUARD (HOLD)", "guard"},
+    {In::U, "AIM UP", "up"}, {In::D, "AIM DOWN / FAST FALL", "down"},
+    {In::JUMP, "JUMP", "jump"}, {In::LIGHT, "LIGHT ATTACK", "light"}, {In::HEAVY, "HEAVY / SIGNATURE", "heavy"},
+    {In::DODGE, "DODGE / DASH", "dodge"}, {In::TOSS, "PICK UP / THROW", "throw"},
 };
 const std::vector<Bind::Action> PAD_ACTIONS = {
-    {In::JUMP, "JUMP", "jump"}, {In::LIGHT, "LIGHT ATTACK", "light"}, {In::HEAVY, "HEAVY / PARRY", "heavy"},
-    {In::DODGE, "DODGE / FEINT", "dodge"}, {In::GB, "GUARD BREAK", "gb"}, {In::GUARD, "GUARD (HOLD)", "guard"},
+    {In::JUMP, "JUMP", "jump"}, {In::LIGHT, "LIGHT ATTACK", "light"}, {In::HEAVY, "HEAVY / SIGNATURE", "heavy"},
+    {In::DODGE, "DODGE / DASH", "dodge"}, {In::TOSS, "PICK UP / THROW", "throw"},
     {In::START, "PAUSE", "pause"},
 };
 
@@ -29,16 +29,15 @@ void defaults(int p) {
   if (p == Bind::KB1) {
     t[In::L] = {GLFW_KEY_A}; t[In::R] = {GLFW_KEY_D}; t[In::U] = {GLFW_KEY_W}; t[In::D] = {GLFW_KEY_S};
     t[In::JUMP] = {GLFW_KEY_SPACE}; t[In::LIGHT] = {GLFW_KEY_J}; t[In::HEAVY] = {GLFW_KEY_K};
-    t[In::DODGE] = {GLFW_KEY_L}; t[In::GB] = {GLFW_KEY_I}; t[In::GUARD] = {GLFW_KEY_LEFT_SHIFT};
+    t[In::DODGE] = {GLFW_KEY_L}; t[In::TOSS] = {GLFW_KEY_H, GLFW_KEY_I};
   } else if (p == Bind::KB2) {
     t[In::L] = {GLFW_KEY_LEFT}; t[In::R] = {GLFW_KEY_RIGHT}; t[In::U] = {GLFW_KEY_UP}; t[In::D] = {GLFW_KEY_DOWN};
     t[In::JUMP] = {GLFW_KEY_KP_0}; t[In::LIGHT] = {GLFW_KEY_KP_1}; t[In::HEAVY] = {GLFW_KEY_KP_2};
-    t[In::DODGE] = {GLFW_KEY_KP_3}; t[In::GB] = {GLFW_KEY_KP_5}; t[In::GUARD] = {GLFW_KEY_RIGHT_SHIFT, GLFW_KEY_KP_4};
+    t[In::DODGE] = {GLFW_KEY_KP_3}; t[In::TOSS] = {GLFW_KEY_KP_5};
   } else {
     t[In::JUMP] = {GLFW_GAMEPAD_BUTTON_A}; t[In::LIGHT] = {GLFW_GAMEPAD_BUTTON_X};
-    t[In::HEAVY] = {GLFW_GAMEPAD_BUTTON_Y}; t[In::DODGE] = {GLFW_GAMEPAD_BUTTON_B};
-    t[In::GB] = {GLFW_GAMEPAD_BUTTON_RIGHT_BUMPER, Bind::PAD_RT};
-    t[In::GUARD] = {GLFW_GAMEPAD_BUTTON_LEFT_BUMPER, Bind::PAD_LT};
+    t[In::HEAVY] = {GLFW_GAMEPAD_BUTTON_Y}; t[In::DODGE] = {Bind::PAD_RT, Bind::PAD_LT};
+    t[In::TOSS] = {GLFW_GAMEPAD_BUTTON_B, GLFW_GAMEPAD_BUTTON_RIGHT_BUMPER};
     t[In::START] = {GLFW_GAMEPAD_BUTTON_START};
   }
 }
@@ -155,6 +154,7 @@ void load() {
     std::istringstream ss(line);
     std::string prof, act;
     ss >> prof >> act;
+    if (act == "gb") act = "throw";  // files saved by older versions
     for (int p = 0; p < NPROF; p++) {
       if (prof != pname[p]) continue;
       for (const Action& a : actions(p)) {

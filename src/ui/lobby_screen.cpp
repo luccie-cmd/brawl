@@ -1,5 +1,6 @@
 // Online lobby: connection status, both players pick champions, host picks the
 // stage, both ready up -> the host starts the match on both machines.
+#include <GLFW/glfw3.h>
 #include <cmath>
 #include "../core/audio.h"
 #include "../core/input.h"
@@ -14,7 +15,7 @@ void preview(std::vector<Fighter>& v, int ch, int facing, Col team) {
   if (!v.empty() && v[0].def == &CHARS[ch]) return;
   v.clear();
   v.emplace_back(&CHARS[ch], 0, 0.f, 0.f, team, "", 3);
-  v[0].onGround = true; v[0].facing = facing; v[0].guard = true;
+  v[0].onGround = 1; v[0].facing = facing; v[0].weapon = CHARS[ch].weapons[0];
   FR::tick(v[0]);
 }
 }  // namespace
@@ -47,7 +48,9 @@ void LobbyScreen::update(App& app) {
   if (!app.net) { app.go(ScreenId::Online); return; }
   Session& s = *app.net;
   s.poll();
-  if (s.state == NetState::Failed || s.state != NetState::Connected) {
+  if (copiedT > 0) copiedT--;
+  if (s.state != NetState::Connected) {
+    if (!s.roomCode.empty() && In::capturedKey() == GLFW_KEY_C && In::ctrlHeld()) { In::setClipboard(s.roomCode); copiedT = 120; Audio::ui(); }
     if (In::anyPressed(In::BACK) >= 0 || (s.state == NetState::Failed && In::anyPressed(In::CONFIRM) >= 0)) {
       Audio::back();
       app.go(ScreenId::Online);  // Online::enter closes the session
@@ -80,20 +83,18 @@ void LobbyScreen::draw(App& app, const View& v) {
   if (!s) return;
 
   if (s->state != NetState::Connected) {
-    std::string a, b;
-    Col c = WHITE;
-    if (s->codeMode() && s->state != NetState::Failed) {
-      a = s->status();
-      b = "YOUR FRIEND MUST ENTER YOUR CODE AND PRESS ENTER TOO";
-    } else if (s->state == NetState::Hosting) {
-      a = "WAITING FOR AN OPPONENT...";
+    bool failed = s->state == NetState::Failed, room = s->state == NetState::Finding && !s->roomCode.empty();
+    std::string a = failed ? "CONNECTION FAILED" : s->status(), b;
+    Col c = failed ? hex(0xff8a7a) : WHITE;
+    if (failed) b = s->error;
+    else if (room) b = copiedT > 0 ? "COPIED!" : "CTRL+C TO COPY THE CODE";
+    else if (!s->online() && s->isHost) {
       static const std::string me = Net::localIp() + ":" + std::to_string(Net::DEFAULT_PORT);
       b = "SHARE YOUR ADDRESS: " + me;
-    } else if (s->state == NetState::Joining) {
-      a = "CONNECTING TO " + s->peer.str() + "...";
-      b = "MAKE SURE THE HOST IS WAITING IN THEIR LOBBY";
-    } else {
-      a = "CONNECTION FAILED"; b = s->error; c = hex(0xff8a7a);
+    }
+    if (room) {
+      UI::text("ROOM CODE", cx, v.y + v.h * 0.22f, 20 * sc, withA(WHITE, 0.7f), CENTER, 0.14f);
+      UI::title(s->roomCode, cx, v.y + v.h * 0.3f, 110 * sc, 16 * sc);
     }
     float al = 0.6f + 0.4f * std::fabs(std::sin(t * 0.06f));
     UI::text(a, cx, v.y + v.h * 0.42f, 34 * sc, withA(c, s->state == NetState::Failed ? 1.f : al), CENTER, 0.15f);
@@ -128,7 +129,7 @@ void LobbyScreen::draw(App& app, const View& v) {
   std::string st = std::string("STAGE: ") + STAGES[stage].name + (s->isHost && !s->mine.ready ? "   (UP / DOWN)" : "");
   std::string stocks = "STOCKS: " + std::to_string(s->isHost ? s->mine.stocks : s->theirs.stocks);
   UI::text(st + "     " + stocks, cx, iy, 22 * sc, hex(0xf1c46a), CENTER, 0.15f);
-  UI::text((s->viaRelay() ? "CONNECTED VIA RELAY " : "CONNECTED TO ") + s->peer.str() + "   -   PING " + std::to_string(s->pingMs) + " MS", cx, iy + 36 * sc,
+  UI::text(s->status() + "   -   PING " + std::to_string(s->pingMs) + " MS", cx, iy + 36 * sc,
            15 * sc, withA(WHITE, 0.6f), CENTER, 0.13f);
   UI::hint(s->mine.ready ? "WAITING FOR RIVAL...     B / ESC UNREADY"
                          : "< > CHAMPION     A / ENTER READY     B / ESC LEAVE", v);

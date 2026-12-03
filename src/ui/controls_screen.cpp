@@ -103,7 +103,7 @@ void ControlsScreen::draw(App& app, const View& v) {
   UI::button("BACK", cx + 10 * s, by, bw, bh, sel == nAct + 1);
 
   if (msgT > 0) UI::text(msg, cx, by + bh + 30 * s, 18 * s, withA(hex(0x7dffa0), std::fmin(1.f, msgT / 30.f)), CENTER, 0.14f);
-  else if (tab == Bind::PAD) UI::text("STICKS AND D-PAD ALWAYS MOVE - RIGHT STICK SETS STANCE", cx, by + bh + 30 * s, 14 * s, withA(WHITE, 0.5f));
+  else if (tab == Bind::PAD) UI::text("STICKS AND D-PAD ALWAYS MOVE", cx, by + bh + 30 * s, 14 * s, withA(WHITE, 0.5f));
   else UI::text("MENUS ALWAYS ACCEPT ENTER / ESC (P2: NUM ENTER / NUM .)", cx, by + bh + 30 * s, 14 * s, withA(WHITE, 0.5f));
   UI::hint("UP / DOWN SELECT     LEFT / RIGHT SWITCH DEVICE     A / ENTER REBIND     B / ESC BACK", v);
 }

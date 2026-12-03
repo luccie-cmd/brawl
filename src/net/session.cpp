@@ -1,4 +1,5 @@
 #include "session.h"
+#include <algorithm>
 #include <chrono>
 #include "netmatch.h"
 #include "snapshot.h"
@@ -24,18 +25,13 @@ bool Session::join(const std::string& address) {
   state = NetState::Joining;
   joinStart_ = now();
   lastHello_ = -1;
-  cands_ = {peer};
   return true;
-}
-
-void Session::fail(const std::string& why) {
-  state = NetState::Failed;
-  error = why;
 }
 
 void Session::leave() {
   if (state == NetState::Connected) for (int i = 0; i < 3; i++) send(Pkt::BYE, Writer());
   sock_.close();
+  ws_.close();
   state = NetState::Off;
   match = nullptr;
 }
@@ -46,16 +42,16 @@ void Session::sendTo(const Addr& to, uint8_t type, const Writer& body) {
   w.put<uint16_t>(matchId); w.put<uint32_t>(nowMs());
   w.put<uint32_t>(echo_ ? echo_ + (nowMs() - echoAt_) : 0);  // exclude our hold time from their RTT
   w.bytes(body.b.data(), body.b.size());
-  sock_.send(to, w.b.data(), (int)w.b.size());
+  if (online_) route(w.b);
+  else sock_.send(to, w.b.data(), (int)w.b.size());
   lastSend_ = now();
 }
-
-void Session::send(uint8_t type, const Writer& body) { sendTo(peer, type, body); }
 
 void Session::sendStart() {
   Writer w;
   w.put<uint8_t>((uint8_t)startCfg.players[0].ch); w.put<uint8_t>((uint8_t)startCfg.players[1].ch);
   w.put<uint8_t>((uint8_t)startCfg.stage); w.put<uint8_t>((uint8_t)startCfg.stocks);
+  w.put<uint32_t>(startCfg.seed);
   send(Pkt::START, w);
 }
 
@@ -66,6 +62,7 @@ void Session::beginStart() {
   startCfg.players[1] = {theirs.ch, -1, false};
   startCfg.stage = mine.stage % NSTAGES;
   startCfg.stocks = mine.stocks;
+  startCfg.seed = nowMs() * 2654435761u | 1;
   startPending = true;
   startUnacked_ = true;
   sendStart();
@@ -77,18 +74,19 @@ void Session::poll() {
   Addr from;
   int n;
   while (sock_.isOpen() && (n = sock_.recv(from, buf, sizeof buf)) >= 0)
-    if (!handleExtra(from, buf, n)) handle(from, buf, n);
+    if (!online_ || !onUdp(from, buf, n)) handle(from, buf, n);
   double t = now();
 
-  if (codeMode_) pollConnect(t);
-  if (state == NetState::Joining && !codeMode_) {
+  if (online_ && state != NetState::Failed) pollOnline(t);
+  if (online_ && state == NetState::Hosting && t - joinStart_ > 10) fail("OPPONENT DID NOT RESPOND");
+  if (state == NetState::Joining) {
     if (t - lastHello_ > 0.25) {
       Writer w;
       w.put<uint32_t>((uint32_t)sizeof(GameSnap));
       send(Pkt::HELLO, w);
       lastHello_ = t;
     }
-    if (t - joinStart_ > 10) fail("NO RESPONSE FROM " + peer.str());
+    if (t - joinStart_ > 10) fail(online_ ? "OPPONENT DID NOT RESPOND" : "NO RESPONSE FROM " + peer.str());
   }
   if (state != NetState::Connected) return;
   if (t - lastRecv_ > 6) { fail("CONNECTION LOST"); return; }
@@ -114,20 +112,16 @@ void Session::handle(const Addr& from, const uint8_t* data, int n) {
     Writer w;
     if (ver != Pkt::VERSION || snapSize != sizeof(GameSnap)) { w.put<uint8_t>(Pkt::R_VERSION); sendTo(from, Pkt::REJECT, w); return; }
     if (state == NetState::Connected && !(from == peer)) {
-      if (!codeMode_) { w.put<uint8_t>(Pkt::R_FULL); sendTo(from, Pkt::REJECT, w); }  // code mode: duplicate path, ignore
+      w.put<uint8_t>(Pkt::R_FULL);
+      sendTo(from, Pkt::REJECT, w);
       return;
     }
     if (state != NetState::Hosting && state != NetState::Connected) return;
     peer = from;
-    relayInUse_ = relayWanted_ && from == relay_;
     state = NetState::Connected;
     lastRecv_ = now();
     sendTo(from, Pkt::WELCOME, Writer());
     return;
-  }
-  if (type == Pkt::WELCOME && state == NetState::Joining && isCand(from)) {  // first path that worked wins
-    peer = from;
-    relayInUse_ = relayWanted_ && from == relay_;
   }
   if (!(from == peer) || ver != Pkt::VERSION) return;
 
@@ -146,6 +140,8 @@ void Session::handle(const Addr& from, const uint8_t* data, int n) {
       fail(r.get<uint8_t>() == Pkt::R_FULL ? "HOST IS ALREADY IN A GAME" : "VERSION MISMATCH - UPDATE BOTH GAMES");
       break;
     case Pkt::LOBBY:
+      if (time < lobbyTime_) break;
+      lobbyTime_ = time;
       theirs.ch = r.get<uint8_t>() % NCHARS; theirs.ready = r.get<uint8_t>();
       theirs.stage = r.get<uint8_t>() % NSTAGES; theirs.stocks = r.get<uint8_t>();
       break;
@@ -156,7 +152,8 @@ void Session::handle(const Addr& from, const uint8_t* data, int n) {
         startCfg.players[0] = {r.get<uint8_t>() % NCHARS, -1, false};
         startCfg.players[1] = {r.get<uint8_t>() % NCHARS, -1, false};
         startCfg.stage = r.get<uint8_t>() % NSTAGES;
-        startCfg.stocks = r.get<uint8_t>();
+        startCfg.stocks = std::max(1, std::min(5, (int)r.get<uint8_t>()));
+        startCfg.seed = r.get<uint32_t>();
         if (r.ok) startPending = true;
       }
       break;

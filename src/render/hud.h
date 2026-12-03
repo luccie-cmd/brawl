@@ -6,6 +6,6 @@
 class Game;
 
 namespace HUD {
-Col pctColor(float pct);
+Col dmgColor(float pct);
 void draw(Game& g, const View& v);
 }  // namespace HUD

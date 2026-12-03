@@ -1,25 +1,30 @@
-// Static roster + stage definitions. Frame data in 60 Hz ticks, knockback in px/tick.
+// Static roster, move and stage definitions. Frame data in 60 Hz ticks, knockback in px/tick.
 #pragma once
 #include <cstdint>
+#include "types.h"
 
-enum class Weapon { Sword, Axe, Glaive, Maul, Saber, Greatsword };
 enum CharId { ALDRIC = 0, HROKA = 1, ISOLDE = 2, KORVAN = 3, SABLE = 4, EIRA = 5 };
 
-struct AtkData {
-  int windup, active, recovery;
-  float dmg, base, growth, stam, lunge;
+struct Move {
+  int startup, active, recovery;
+  float dmg, base, growth, ang;  // launch angle in degrees, negative = spike
+  int stun;                      // minimum hitstun (combo starters)
+  float x0, y0, x1, y1;          // hitbox relative to the feet; +x is forward
+  float vx, vy;                  // self motion when the attack comes out
+  int pose;                      // Dir
 };
 
 struct CharDef {
   CharId id;
   const char *name, *title, *desc;
-  Weapon weapon;
-  float speed, airSpeed, accel, weight, jumpV;
-  int jumps;
-  float reach, height, bulk;
-  AtkData light, heavy;
+  Weapon weapons[2];
+  int str, dex, def, spd;  // 1-10, always 22 in total
+  float height, bulk;
   uint32_t armor, dark, trim, cloth, visor;
-  int power, spd, rch;
+  float speed() const { return 6.f + 0.35f * spd; }
+  float airSpeed() const { return 5.6f + 0.3f * spd; }
+  float weight() const { return 0.8f + 0.04f * def; }
+  float power() const { return 0.85f + 0.03f * str; }
 };
 
 enum class Theme { Keep, Frost, Temple, Dunes, Forge, Astral };
@@ -48,3 +53,6 @@ constexpr int NCHARS = 6;
 constexpr int NSTAGES = 6;
 extern const CharDef CHARS[NCHARS];
 extern const StageDef STAGES[NSTAGES];
+
+const char* weaponName(Weapon w);
+const Move& moveFor(const CharDef& d, Weapon w, int slot);

@@ -141,24 +141,16 @@ void jump() { noise(0.12f, 900, 0.7f, 0.16f, BP, 2200); }
 void land() { noise(0.1f, 420, 0.6f, 0.22f, LP, 120); }
 void dodge() { noise(0.22f, 600, 0.8f, 0.24f, BP, 2600); }
 void swing(bool h) { noise(h ? 0.3f : 0.17f, h ? 500 : 1100, 1.4f, h ? 0.45f : 0.3f, BP, h ? 2600 : 3800); }
-void indicator() { tone(300, 0.1f, 0.07f, SAW, 190); }
 void hit(float p) {
   float v = std::fmin(1.f, 0.35f + p * 0.03f);
   tone(140, 0.22f, v * 0.7f, SINE, 45);
   noise(0.18f, 1200, 0.6f, v * 0.6f, LP, 300);
   if (p > 14) noise(0.4f, 300, 0.5f, v * 0.5f, LP, 60);
 }
-void clang(bool heavy) {
-  const float fr[4] = {523, 1397, 2217, 3100};
-  for (int i = 0; i < 4; i++) tone(fr[i] * (heavy ? 0.8f : 1), 0.35f - i * 0.05f, 0.1f, i % 2 ? SQUARE : TRI);
-  noise(0.1f, 5000, 1.5f, 0.3f, HP);
-}
-void parry() { clang(true); tone(1568, 0.9f, 0.22f); tone(2349, 0.7f, 0.12f, SINE, 0, 0.03f); }
-void gb() { noise(0.15f, 250, 1, 0.5f, LP, 80); tone(90, 0.2f, 0.4f, SQUARE, 50); }
+void pickup() { tone(740, 0.08f, 0.18f, TRI); tone(1480, 0.2f, 0.16f, TRI, 0, 0.05f); noise(0.08f, 5000, 1.5f, 0.15f, HP); }
 void ko() { tone(70, 1.1f, 0.7f, SINE, 28); noise(1.0f, 800, 0.4f, 0.6f, LP, 60); tone(220, 0.6f, 0.15f, SAW, 55); }
 void count(bool final) {
   tone(final ? 880 : 440, final ? 0.5f : 0.15f, 0.22f, SQUARE);
   if (final) tone(1320, 0.5f, 0.14f, SQUARE);
 }
-void exhaust() { tone(200, 0.4f, 0.15f, SAW, 90); }
 }  // namespace Audio

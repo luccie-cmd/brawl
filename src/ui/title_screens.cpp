@@ -25,7 +25,7 @@ void TitleScreen::draw(App& app, const View& v) {
   UI::backdrop(app, v, 0);
   float s = scaleOf(v), cx = v.x + v.w / 2;
   UI::title("IRONVOW", cx, v.y + v.h * 0.36f, 190 * s, 14 * s);
-  UI::text("A STANCE BRAWLER", cx, v.y + v.h * 0.36f + 120 * s, 26 * s, hex(0xe9d7b4), CENTER, 0.12f);
+  UI::text("A PLATFORM BRAWLER", cx, v.y + v.h * 0.36f + 120 * s, 26 * s, hex(0xe9d7b4), CENTER, 0.12f);
   float a = 0.45f + 0.55f * std::fabs(std::sin(t * 0.05f));
   UI::text("PRESS A / ENTER", cx, v.y + v.h * 0.7f, 30 * s, rgb255(255, 240, 210, a), CENTER, 0.14f);
   int pads = In::padCount();
@@ -39,10 +39,10 @@ std::vector<ModeScreen::Item> ModeScreen::items(App& app) {
   return {
       {"VERSUS CPU", std::string("DIFFICULTY: ") + aiLevelName(app.cfg.level) + "   < >"},
       {"LOCAL VERSUS", "TWO PLAYERS - CONTROLLERS OR SHARED KEYBOARD"},
-      {"ONLINE", "HOST OR JOIN A MATCH OVER THE NETWORK"},
+      {"ONLINE", "QUICK MATCH OR PLAY A FRIEND WITH A ROOM CODE"},
       {"STOCKS: " + std::to_string(app.cfg.stocks), "< > TO CHANGE"},
       {"CONTROLS", "REBIND KEYBOARD AND CONTROLLER"},
-      {"HOW TO PLAY", "THE ART OF THE DUEL"},
+      {"HOW TO PLAY", "MOVES, WEAPONS AND RECOVERIES"},
       {"QUIT", "RETURN TO DESKTOP"},
   };
 }
@@ -78,27 +78,23 @@ void ModeScreen::draw(App& app, const View& v) {
 
 namespace {
 using Rows = std::vector<std::pair<std::string, std::string>>;
-Rows padRows() {
-  auto n = [](int b) { return Bind::names(Bind::PAD, b); };
-  return {{"LEFT STICK / D-PAD", "MOVE"}, {n(In::JUMP), "JUMP (DOWN + JUMP: DROP)"}, {n(In::LIGHT), "LIGHT ATTACK"},
-          {n(In::HEAVY), "HEAVY / PARRY"}, {n(In::DODGE), "DODGE - AIR DASH - FEINT"}, {n(In::GB), "GUARD BREAK"},
-          {n(In::GUARD), "GUARD MODE (HOLD)"}, {"RIGHT STICK", "STANCE UP / SIDE / DOWN"}, {n(In::START), "PAUSE"}};
-}
-Rows keyRows() {
-  auto n = [](int b) { return Bind::names(Bind::KB1, b); };
-  return {{n(In::L) + "  " + n(In::R), "MOVE"}, {n(In::JUMP), "JUMP (DOWN + JUMP: DROP)"},
-          {n(In::LIGHT), "LIGHT ATTACK"}, {n(In::HEAVY), "HEAVY / PARRY"}, {n(In::DODGE), "DODGE - FEINT"},
-          {n(In::GB), "GUARD BREAK"}, {n(In::GUARD), "GUARD MODE (HOLD)"},
-          {n(In::U) + " / NONE / " + n(In::D), "HIGH / MID / LOW"}, {"ESC", "PAUSE"}};
+Rows rowsFor(int prof) {
+  auto n = [&](int b) { return Bind::names(prof, b); };
+  bool pad = prof == Bind::PAD;
+  return {{pad ? "STICK / D-PAD" : n(In::L) + "  " + n(In::R), "MOVE"},
+          {n(In::JUMP), "JUMP (DOWN + JUMP: DROP)"}, {n(In::LIGHT), "LIGHT ATTACK"},
+          {n(In::HEAVY), "SIGNATURE / RECOVERY"}, {n(In::DODGE), "DODGE / DASH"},
+          {n(In::TOSS), "PICK UP / THROW"}, {pad ? "DOWN" : n(In::D), "FAST FALL"},
+          {pad ? n(In::START) : "ESC", "PAUSE"}};
 }
 const char* RULES[] = {
-    "Your stance (high, mid, low) shows as three arcs above you. Attacks come from your stance.",
-    "Hold guard to block attacks from the direction you guard. Read the red arc above your foe.",
-    "Parry: press heavy in the matching stance just before a hit lands (the arc flashes).",
-    "Guard break beats turtling. Tap guard break as you are grabbed to counter it.",
-    "Feint a heavy with dodge or guard break to bait parries. Attacks bounce guard breaks.",
-    "Everything costs stamina. Exhausted fighters are slow and take extra damage.",
-    "Damage raises knockback. Launch your rival off the screen to take a stock.",
+    "Knock your rival off the screen. The redder their portrait, the further they fly.",
+    "Grab falling weapons. Each champion masters two. Throw one to interrupt, then grab another.",
+    "Hold a direction while attacking: neutral, side and down are all different moves.",
+    "In the air, heavy is a recovery that carries you up, and down + heavy is a ground pound.",
+    "You have two air jumps. Touch a wall and jump off it to get them back.",
+    "Spot dodge in the air, then attack: a gravity cancel uses your ground moves mid-air.",
+    "Hold heavy to charge a signature. Dodges need time to recharge, so bait them out.",
 };
 }  // namespace
 
@@ -108,10 +104,10 @@ void HelpScreen::update(App& app) {
 void HelpScreen::draw(App& app, const View& v) {
   UI::backdrop(app, v, 1);
   float s = scaleOf(v), cx = v.x + v.w / 2;
-  UI::title("THE ART OF THE DUEL", cx, v.y + v.h * 0.09f, 58 * s, 4 * s);
+  UI::title("HOW TO PLAY", cx, v.y + v.h * 0.09f, 58 * s, 4 * s);
   float cw = 470 * s, ch = 480 * s, top = v.y + v.h * 0.17f;
   struct Col2 { float x; const char* head; Rows rows; };
-  Col2 cols[2] = {{cx - cw * 1.55f, "CONTROLLER", padRows()}, {cx - cw / 2, "KEYBOARD P1", keyRows()}};
+  Col2 cols[2] = {{cx - cw * 1.55f, "CONTROLLER", rowsFor(Bind::PAD)}, {cx - cw / 2, "KEYBOARD P1", rowsFor(Bind::KB1)}};
   for (auto& c : cols) {
     UI::panel(c.x, top, cw, ch, withA(WHITE, 0.1f));
     UI::text(c.head, c.x + cw / 2, top + 34 * s, 24 * s, hex(0xf1c46a), CENTER, 0.15f);
@@ -123,7 +119,7 @@ void HelpScreen::draw(App& app, const View& v) {
   }
   float rx = cx + cw * 0.55f, rw = cw;
   UI::panel(rx, top, rw, ch, withA(WHITE, 0.1f));
-  UI::text("RULES OF STEEL", rx + rw / 2, top + 34 * s, 24 * s, hex(0xf1c46a), CENTER, 0.15f);
+  UI::text("THE BASICS", rx + rw / 2, top + 34 * s, 24 * s, hex(0xf1c46a), CENTER, 0.15f);
   float y = top + 76 * s, px = 13 * s;
   for (const char* r : RULES) {
     std::string line, word, src = r;

@@ -2,10 +2,11 @@
 #include <algorithm>
 #include <cmath>
 #include "../gfx/draw.h"
+#include "../game/types.h"
 #include "../gfx/font.h"
 
 namespace {
-const float SLASH_ANG[3] = {0.9f, 0.05f, -0.7f};
+const float SLASH_ANG[NDIRS] = {0.9f, 0.05f, -0.7f, 1.4f, -1.3f};
 }
 
 void Effects::sparks(float x, float y, float dirX, int n, Col c, float speed, float spread) {

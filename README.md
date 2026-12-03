@@ -1,18 +1,20 @@
 # Ironvow
 
-A 1v1 stance brawler: platform-fighter movement and ring-outs combined with
-directional guard / parry / guard-break dueling.
+A 1v1 platform fighter: grab weapons, build up damage, and knock your rival off
+the screen. Local, against the CPU, or online with a room code.
 
 ## Champions
 
-| # | Name | Weapon | Style |
-|---|---|---|---|
-| 0 | Aldric, The Oathsworn | Sword | Balanced all-rounder |
-| 1 | Hroka, Ashborn Reaver | Axe | Heavy brute, slow stock-ending heavies |
-| 2 | Isolde, Glaive of the Tide | Glaive | Agile, longest reach, light frame |
-| 3 | Korvan, The Iron Bastion | Maul | Heaviest fighter, hardest-hitting heavies, slowest |
-| 4 | Sable, Night Raven | Saber | Fastest mover, three jumps, very light (easy to launch) |
-| 5 | Eira, Stormbound Blade | Greatsword | Long reach with solid weight and damage |
+Stats always add up to 22. Every champion has unique signatures for both weapons.
+
+| Name | Weapons | STR | DEX | DEF | SPD |
+|---|---|---|---|---|---|
+| Aldric, The Oathsworn | Sword, Greatsword | 5 | 6 | 5 | 6 |
+| Hroka, Ashborn Reaver | Axe, Maul | 8 | 5 | 5 | 4 |
+| Isolde, Glaive of the Tide | Glaive, Saber | 4 | 7 | 4 | 7 |
+| Korvan, The Iron Bastion | Maul, Sword | 7 | 3 | 9 | 3 |
+| Sable, Night Raven | Saber, Axe | 5 | 6 | 3 | 8 |
+| Eira, Stormbound Blade | Greatsword, Glaive | 7 | 5 | 5 | 5 |
 
 ## Battlefields
 
@@ -23,98 +25,69 @@ Cinder Forge (narrow slab, hanging grates over the lava falls) and Starfall Isle
 ## Build & run
 
 ```sh
-make                  # builds all four binaries into dist/
+make                  # builds everything into dist/
 ./dist/linux/ironvow  # or: make run   (F11 toggles fullscreen)
 ```
 
 | Output | What |
 |---|---|
-| `dist/linux/ironvow` | Linux game (uses the system GLFW + OpenGL) |
-| `dist/linux/ironvow-relay` | Linux relay server, fully static (any x86-64 Linux) |
+| `dist/linux/ironvow` | Linux game (system GLFW, OpenGL, OpenSSL) |
 | `dist/windows/ironvow.exe` | Windows 10/11 game, single standalone file |
-| `dist/windows/ironvow-relay.exe` | Windows relay server (console) |
+| `dist/linux/ironvow-server` | Matchmaking server, fully static |
 
-Requirements: a C++17 compiler and GLFW 3.3+ dev files for the Linux game, plus
-[zig](https://ziglang.org) and `curl` for the Windows builds and the static relay
-(GLFW for Windows is fetched and linked statically on first build). Without zig,
-`make` still builds the Linux game and a regular Linux relay. Sub-targets:
-`make linux`, `make windows`, `make run`, `make clean`.
+Needs a C++17 compiler plus GLFW 3.3+ and OpenSSL dev files; the Windows build
+and the static server also need [zig](https://ziglang.org).
 
-Sound is synthesized in-game: on Linux it streams to `pw-cat`, `paplay` or `aplay`
-(whichever is installed); on Windows it uses the built-in waveOut API.
-
-Optional flags: `--fullscreen`, `--demo [--stage N] [--chars A B]` (CPU vs CPU),
-`--scene title|mode|help|controls|online|code|select|stage|fight`, `--host`,
-`--join ADDR`, `--relay [PORT]`.
-
-## CPU difficulty
-
-Pick it on the *Versus CPU* row of the main menu (left / right):
-
-- **Easy** - slow, hesitant, rarely guards, never parries; good for learning.
-- **Medium** - a fair fight once you know the basics.
-- **Hard** - fast reads, frequent parries and punishes.
-- **Super Hard** - frame-perfect: blocks or parries everything, counters every
-  guard break, feints whenever you'd block, and only attacks when it's
-  guaranteed. Built to be unbeatable.
+Optional flags: `--fullscreen`, `--demo [--stage N] [--chars A B]`, `--host`,
+`--join ADDR`, `--server URL`, `--scene title|mode|help|controls|online|select|stage`.
 
 ## Online play
 
 Main menu > **Online**:
 
-- **Connect by code** (recommended, works across different WiFi / networks):
-  each game shows a code (your public + LAN address, found via a public STUN
-  server). Swap codes with your friend over any chat, type/paste theirs, and both
-  press Enter. The games punch a path through both routers (UDP hole punching) -
-  no port forwarding needed on most home, mobile and campus networks.
-- **Relay fallback** for networks that block that (strict school/office WiFi,
-  client isolation, firewalled VLANs, carrier-grade NAT). Run the standalone relay
-  on any machine both players can reach - a cheap VPS, or a home PC with
-  **UDP port 47821** forwarded:
-  - Linux: copy `dist/linux/ironvow-relay` (built by `make`) to the server and
-    run it - it's fully static, no libraries needed.
-  - Windows: run `dist/windows/ironvow-relay.exe` from a terminal (allow it
-    through Windows Firewall when asked).
+- **Quick match** pairs you with whoever is looking for a game.
+- **Create room / Join room** use a 5-character code to play a friend.
+- **Host on this network / Join by address** work without the server (LAN, VPN).
 
-  It prints the exact address to share (found via STUN). Both players enter it
-  under *Online > Relay server*, then use *Connect by code* as usual; if no direct
-  path is found within ~1.5 s, traffic goes through the relay. The connecting
-  screen says where it's stuck (relay not answering / waiting for friend / paired).
-  Note: the relay is only used by *Connect by code*.
-- **Host on this network / Join by address**: classic direct connect for the same
-  LAN, VPN (Tailscale, ZeroTier) or a forwarded UDP port 47820.
+No port forwarding. Players connect through `wss://brawl.luccie.dev`, switch to a
+direct UDP connection when their networks allow it, and fall back to the server
+if that connection drops. Rollback netcode; both players need the same version.
 
-Rollback netcode with 2 frames of input delay; best under ~120 ms ping. Linux and
-Windows players can play together. Shortcuts: `./dist/linux/ironvow --host`,
-`./dist/linux/ironvow --join 192.168.1.20`, `./dist/linux/ironvow-relay [port]`.
+### Running the server
+
+`tools/deploy-server.sh` puts the server online at `brawl.luccie.dev` from this
+machine, using its own Cloudflare tunnel and user services. Run it again after
+changing the server; `tools/deploy-server.sh remove` uninstalls it. To test
+locally: `ironvow-server 8791`, then start the games with `--server ws://127.0.0.1:8791`.
 
 ## Controls
 
-| Action         | Controller          | Keyboard P1          | Keyboard P2           |
-|----------------|---------------------|----------------------|-----------------------|
-| Move           | Left stick / D-pad  | A D                  | Arrows                |
-| Jump           | A                   | Space                | Num 0                 |
-| Light / Heavy  | X / Y               | J / K                | Num 1 / Num 2         |
-| Dodge / feint  | B                   | L                    | Num 3                 |
-| Guard break    | RB / RT             | I                    | Num 5                 |
-| Guard (hold)   | LT / LB             | Left Shift           | Right Shift / Num 4   |
-| Stance         | Right stick         | Hold W / S (none = mid) | Up / Down          |
-| Pause          | Start               | Esc                  | Num +                 |
+| Action | Controller | Keyboard P1 | Keyboard P2 |
+|---|---|---|---|
+| Move / aim | Left stick / D-pad | W A S D | Arrows |
+| Jump | A | Space | Num 0 |
+| Light attack | X | J | Num 1 |
+| Signature / recovery | Y | K | Num 2 |
+| Dodge / dash | LT / RT | L | Num 3 |
+| Pick up / throw | B / RB | H / I | Num 5 |
+| Pause | Start | Esc | Num + |
 
-These are the defaults. Every action can be rebound per device in
-**Main menu > Controls**; bindings are saved to `~/.config/ironvow/controls.cfg`
-(Linux) or `%APPDATA%\Ironvow\controls.cfg` (Windows). Menus always accept
-Enter / Esc so they stay reachable whatever you bind.
+Rebind everything in **Main menu > Controls**.
 
-Drop through platforms with down + jump. Heavy pressed in the matching stance
-just before an enemy hit lands is a parry.
+- Neutral, side and down are different attacks, on the ground and in the air.
+- Heavy in the air is a recovery; down + heavy is a ground pound.
+- Dodge with a direction on the ground is a dash; in the air it's a directional dodge.
+- Spot dodge in the air, then attack, to use a ground move mid-air (gravity cancel).
+- Jump off walls to regain air jumps. Down + jump drops through platforms.
 
 ## Layout
 
 ```
 src/core    math, colors, input, audio synth
 src/gfx     batched 2D GL renderer, stroke font
-src/game    fighters, actions, combat rules, AI, match logic
-src/render  camera, effects, pose/animation, fighter + stage art, HUD
+src/game    fighters, moves, weapon drops, combat rules, AI, match logic
+src/net     sessions, rollback, WebSocket client
+src/server  matchmaking + relay server
+src/render  camera, effects, animation, fighter + stage art, HUD
 src/ui      app shell and menu screens
 ```

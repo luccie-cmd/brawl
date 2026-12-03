@@ -15,12 +15,8 @@ void jump();
 void land();
 void dodge();
 void swing(bool heavy);
-void indicator();
 void hit(float power);
-void clang(bool heavy);
-void parry();
-void gb();
+void pickup();
 void ko();
 void count(bool final);
-void exhaust();
 }  // namespace Audio

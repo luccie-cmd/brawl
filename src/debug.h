@@ -5,7 +5,7 @@
 struct Options {
   bool demo = false;      // --demo        : jump straight into a CPU vs CPU match
   int stage = 0;          // --stage N     : stage for --demo
-  std::string scene;      // --scene NAME  : title|mode|help|select|stage|fight
+  std::string scene;      // --scene NAME  : title|mode|help|select|stage|online|fight
   int ticks = 0;          // --ticks N     : fast-forward N updates before the first frame
   std::string shot;       // --shot FILE   : write a frame to FILE (PPM) and exit
   int shotDelay = 0;      // --shot-delay N: render N frames (real time) before the screenshot
@@ -14,7 +14,7 @@ struct Options {
   bool host = false;      // --host        : open an online lobby as host
   std::string join;       // --join ADDR   : join an online lobby
   bool fullscreen = false;
-  int relayPort = 0;      // --relay [PORT]: run as a headless relay server (no window)
+  std::string server;     // --server URL  : matchmaking server (ws:// or wss://)
 };
 
 Options parseOptions(int argc, char** argv);

@@ -1,29 +1,28 @@
-# Ironvow — `make` builds all four binaries into dist/:
+# Ironvow — `make` builds everything into dist/:
 #   dist/linux/ironvow             Linux game (uses the system GLFW + OpenGL)
-#   dist/linux/ironvow-relay       Linux relay server (fully static, runs on any x86-64 Linux)
+#   dist/linux/ironvow-server      matchmaking + relay server (fully static, any x86-64 Linux)
 #   dist/windows/ironvow.exe       Windows 10/11 game (standalone)
-#   dist/windows/ironvow-relay.exe Windows relay server (console)
-# Requirements: a C++17 compiler + GLFW 3.3 dev files for the Linux game, and
-# zig (https://ziglang.org) for the Windows builds and the static Linux relay.
+# Requirements: a C++17 compiler + GLFW 3.3 + OpenSSL dev files for the Linux game, and
+# zig (https://ziglang.org) for the Windows builds and the static server.
 # Sub-targets: `make linux`, `make windows`, `make run`, `make clean`.
 
 CXX      ?= g++
 CXXFLAGS ?= -std=c++17 -O2 -Wall -Wextra
-CPPFLAGS += $(shell pkg-config --cflags glfw3)
-LDLIBS   += $(shell pkg-config --libs glfw3) -lGL -lm -lpthread
+CPPFLAGS += $(shell pkg-config --cflags glfw3 openssl)
+LDLIBS   += $(shell pkg-config --libs glfw3 openssl) -lGL -lm -lpthread
 
-SRC       := $(shell find src -name '*.cpp' -not -path 'src/relay/*')
+SRC       := $(shell find src -name '*.cpp' -not -path 'src/server/*')
 OBJ       := $(SRC:src/%.cpp=build/linux/%.o)
-RELAY_SRC := src/relay/main.cpp src/net/relay.cpp src/net/socket.cpp src/net/stun.cpp
-RELAY_HDR := src/net/relay.h src/net/socket.h src/net/stun.h src/net/packet.h
+SERVER_SRC := $(wildcard src/server/*.cpp) src/net/ws_frame.cpp
+SERVER_HDR := $(wildcard src/server/*.h) src/net/ws_frame.h src/net/online_proto.h
 ZIG       := $(shell command -v zig 2>/dev/null)
 
 LINUX_GAME  := dist/linux/ironvow
-LINUX_RELAY := dist/linux/ironvow-relay
+LINUX_SERVER := dist/linux/ironvow-server
 
 all: linux windows
 
-linux: $(LINUX_GAME) $(LINUX_RELAY)
+linux: $(LINUX_GAME) $(LINUX_SERVER)
 
 $(LINUX_GAME): $(OBJ)
 	@mkdir -p $(dir $@)
@@ -35,17 +34,17 @@ build/linux/%.o: src/%.cpp
 
 -include $(OBJ:.o=.d)
 
-# Relay: fully static via zig/musl when available, otherwise the host compiler
+# Server: fully static via zig/musl when available, otherwise the host compiler
 # with a statically linked C++ runtime.
-$(LINUX_RELAY): $(RELAY_SRC) $(RELAY_HDR)
+$(LINUX_SERVER): $(SERVER_SRC) $(SERVER_HDR)
 	@mkdir -p $(dir $@)
 ifneq ($(ZIG),)
-	zig c++ -target x86_64-linux-musl -std=c++17 -O2 -static $(RELAY_SRC) -o $@
+	zig c++ -target x86_64-linux-musl -std=c++17 -O2 -static $(SERVER_SRC) -o $@
 else
-	$(CXX) $(CXXFLAGS) $(RELAY_SRC) -o $@ -static-libstdc++ -static-libgcc
+	$(CXX) $(CXXFLAGS) $(SERVER_SRC) -o $@ -static-libstdc++ -static-libgcc
 endif
 
-# Windows game + relay (cross-compiled with zig; incremental).
+# Windows game (cross-compiled with zig; incremental).
 windows:
 ifeq ($(ZIG),)
 	@echo "zig not found - skipping Windows builds (install zig to build them)"
@@ -57,6 +56,6 @@ run: $(LINUX_GAME)
 	./$(LINUX_GAME)
 
 clean:
-	rm -rf build dist ironvow ironvow-relay
+	rm -rf build dist ironvow ironvow-server
 
 .PHONY: all linux windows run clean

@@ -7,10 +7,12 @@
 #include "../render/fighter_render.h"
 #include "../render/hud.h"
 #include "../render/indicator.h"
+#include "../render/item_render.h"
 #include "combat.h"
 
 Game::Game(const MatchCfg& c) : cfg(c), sd(&STAGES[c.stage]), stage(makeStage(*sd)) {
   static const Col TEAM[2] = {hex(0xff4d5e), hex(0x3fa9ff)};
+  rng = c.seed ? c.seed : 1;
   fighters.reserve(2);
   for (int i = 0; i < 2; i++) {
     const PlayerCfg& p = cfg.players[i];
@@ -24,9 +26,9 @@ Game::Game(const MatchCfg& c) : cfg(c), sd(&STAGES[c.stage]), stage(makeStage(*s
   for (Fighter& f : fighters) FR::tick(f);
 }
 
-Fighter* Game::opponentOf(const Fighter* f) {
-  for (Fighter& o : fighters) if (&o != f) return &o;
-  return nullptr;
+uint32_t Game::random() {
+  rng ^= rng << 13; rng ^= rng >> 17; rng ^= rng << 5;
+  return rng >> 4;
 }
 
 Intent Game::intentFor(int i) {
@@ -62,7 +64,7 @@ void Game::step(const Intent in[2]) {
   }
   for (Fighter& f : fighters) f.update(*this);
   Combat::check(*this);
-  separate();
+  Items::update(*this);
   checkBlast();
   tickVisuals(true);
 }
@@ -80,19 +82,6 @@ void Game::tickVisuals(bool full) {
   cam.update(fighters, fx.shake);
 }
 
-void Game::separate() {
-  Fighter& a = fighters[0];
-  Fighter& b = fighters[1];
-  if (!a.alive() || !b.alive()) return;
-  auto skip = [](const Fighter& f) { return f.state == St::Grabbed || f.state == St::Dodge; };
-  if (skip(a) || skip(b)) return;
-  float dx = b.x - a.x;
-  if (std::fabs(dx) < 36 && std::fabs(b.y - a.y) < 60) {
-    float s = dx != 0 ? signf(dx) : 1.f, push = (36 - std::fabs(dx)) * 0.25f;
-    a.x -= s * push; b.x += s * push;
-  }
-}
-
 void Game::checkBlast() {
   for (Fighter& f : fighters) {
     if (!f.alive()) continue;
@@ -103,11 +92,11 @@ void Game::checkBlast() {
 void Game::ko(Fighter& f) {
   f.stocks--;
   Fighter* opp = opponentOf(&f);
-  if (opp) opp->stats.kos++;
+  opp->kos++;
   event(Ev::KO, f, EvData());
   f.setState(St::Dead);
-  f.vx = f.vy = 0; f.hasAtk = false; f.grabTarget = nullptr;
-  if (f.stocks <= 0 && !over) { over = 1; winner = opp; slowmo = 60; }
+  f.vx = f.vy = 0; f.hasAtk = 0; f.weapon = Weapon::Fists;
+  if (f.stocks <= 0 && !over) { over = 1; winner = opp->idx; slowmo = 60; }
 }
 
 void Game::draw(const View& v) {
@@ -121,9 +110,10 @@ void Game::draw(const View& v) {
   std::stable_sort(live.begin(), live.end(), [](Fighter* a, Fighter* b) {
     return (a->state == St::Attack) < (b->state == St::Attack);
   });
+  ItemRender::draw(*this);
   for (Fighter* f : live) FR::draw(*f);
   fx.draw();
-  for (Fighter* f : live) Indicator::draw(*f, frame);
+  for (Fighter* f : live) Indicator::draw(*f);
   SR::drawFront(stageFx, cam, v, frame);
   D::resetTransform();
   SR::drawGrade(stageFx, v);

@@ -20,10 +20,7 @@ Options parseOptions(int argc, char** argv) {
     else if (a == "--host") o.host = true;
     else if (a == "--shot-on-launch") o.shotOnLaunch = true;
     else if (a == "--join") o.join = next();
-    else if (a == "--relay") {
-      o.relayPort = 47821;
-      if (i + 1 < argc && argv[i + 1][0] != '-') o.relayPort = std::atoi(argv[++i]);
-    }
+    else if (a == "--server") o.server = next();
   }
   return o;
 }

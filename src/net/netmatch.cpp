@@ -3,10 +3,11 @@
 #include "session.h"
 
 NetMatch::NetMatch(Session& s, Game& g, int side) : localSide(side), s_(s), g_(g) {
+  delay = s.pingMs < 60 ? 2 : s.pingMs < 110 ? 3 : s.pingMs < 170 ? 4 : 5;
   for (int k = 0; k < 2; k++) for (int i = 0; i < RING; i++) inFrame_[k][i] = -1;
   for (int i = 0; i < RING; i++) snapFrame_[i] = -1;
-  for (int f = 0; f < DELAY; f++) setInput(localSide, f, NetInput());  // first frames are idle
-  localLatest_ = DELAY - 1;
+  for (int f = 0; f < delay; f++) setInput(localSide, f, NetInput());  // first frames are idle
+  localLatest_ = delay - 1;
 }
 
 NetInput NetMatch::remoteFor(int f) const {
@@ -31,11 +32,11 @@ void NetMatch::simFrame(int f, bool quiet) {
 
 void NetMatch::tick(const Intent& local) {
   ticks_++;
-  // 1. Record local input for frame cur+DELAY. Button presses made while stalled
+  // 1. Record local input for frame cur+delay. Button presses made while stalled
   //    are accumulated so they are never dropped.
   NetInput li = NetInput::pack(local);
   accum_ |= li.bits & NetInput::EDGES;
-  int f = cur_ + DELAY;
+  int f = cur_ + delay;
   if (f > localLatest_) {
     li.bits |= accum_;
     accum_ = 0;
@@ -85,7 +86,7 @@ void NetMatch::send() {
   w.put<uint8_t>((uint8_t)count);
   for (int i = 0; i < count; i++) {
     const NetInput& v = in_[localSide][(start + i) % RING];
-    w.put<int8_t>(v.mx); w.put<int8_t>(v.my); w.put<uint8_t>(v.bits); w.put<int8_t>(v.stance);
+    w.put<int8_t>(v.mx); w.put<int8_t>(v.my); w.put<uint8_t>(v.bits);
   }
   int cf = s_.isHost ? -1 : confirmedCheckFrame();
   w.put<int32_t>(cf);
@@ -97,7 +98,7 @@ void NetMatch::onPacket(uint8_t type, Reader& r) {
   if (type == Pkt::SNAP) {  // client: adopt the host's authoritative state
     int f = r.get<int32_t>();
     GameSnap snap;
-    if (!r.bytes(&snap, sizeof snap) || f < cur_ - RING + 2 || f > cur_) return;
+    if (s_.isHost || !r.bytes(&snap, sizeof snap) || !validSnap(snap) || f < cur_ - RING + 2 || f > cur_) return;
     resyncs++;
     if (f == cur_) { loadSnap(g_, snap); return; }
     snaps_[f % RING] = snap;
@@ -109,10 +110,10 @@ void NetMatch::onPacket(uint8_t type, Reader& r) {
   int count = r.get<uint8_t>();
   if (!r.ok) return;
   remoteFrame_ = std::max(remoteFrame_, theirFrame);
-  remoteAck_ = std::max(remoteAck_, ack);
+  remoteAck_ = std::max(remoteAck_, std::min(ack, localLatest_));
   for (int i = 0; i < count; i++) {
     NetInput v;
-    v.mx = r.get<int8_t>(); v.my = r.get<int8_t>(); v.bits = r.get<uint8_t>(); v.stance = r.get<int8_t>();
+    v.mx = r.get<int8_t>(); v.my = r.get<int8_t>(); v.bits = r.get<uint8_t>();
     int fr = start + i;
     if (!r.ok || fr < cur_ - RING + 2 || fr > cur_ + RING / 2 || has(remote(), fr)) continue;
     setInput(remote(), fr, v);

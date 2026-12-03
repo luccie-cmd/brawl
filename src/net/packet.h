@@ -8,8 +8,8 @@
 
 namespace Pkt {
 constexpr uint32_t MAGIC = 0x564E5249;  // "IRNV"
-constexpr uint8_t VERSION = 4;  // bump whenever gameplay rules change (online peers must match)
-enum Type : uint8_t { HELLO = 1, WELCOME, REJECT, LOBBY, START, INPUT, SNAP, BYE, PUNCH };
+constexpr uint8_t VERSION = 5;  // bump whenever gameplay rules change (online peers must match)
+enum Type : uint8_t { HELLO = 1, WELCOME, REJECT, LOBBY, START, INPUT, SNAP, BYE };
 enum Reject : uint8_t { R_VERSION = 1, R_FULL = 2 };
 }  // namespace Pkt
 
@@ -43,14 +43,13 @@ struct Reader {
   }
 };
 
-// One frame of player input, 4 bytes on the wire.
+// One frame of player input, 3 bytes on the wire.
 struct NetInput {
   int8_t mx = 0, my = 0;
   uint8_t bits = 0;
-  int8_t stance = -1;
-  enum { JUMP = 1, LIGHT = 2, HEAVY = 4, DODGE = 8, GB = 16, DOWNP = 32, GUARD = 64 };
-  static constexpr uint8_t EDGES = JUMP | LIGHT | HEAVY | DODGE | GB | DOWNP;
-  bool operator==(const NetInput& o) const { return mx == o.mx && my == o.my && bits == o.bits && stance == o.stance; }
+  enum { JUMP = 1, LIGHT = 2, HEAVY = 4, DODGE = 8, TOSS = 16, DOWNP = 32, HOLD = 64 };
+  static constexpr uint8_t EDGES = JUMP | LIGHT | HEAVY | DODGE | TOSS | DOWNP;
+  bool operator==(const NetInput& o) const { return mx == o.mx && my == o.my && bits == o.bits; }
   bool operator!=(const NetInput& o) const { return !(*this == o); }
 
   static NetInput pack(const Intent& in) {
@@ -58,16 +57,14 @@ struct NetInput {
     auto q = [](float v) { return (int8_t)std::lround(v < -1 ? -100 : v > 1 ? 100 : v * 100); };
     n.mx = q(in.mx); n.my = q(in.my);
     n.bits = (in.jump ? JUMP : 0) | (in.light ? LIGHT : 0) | (in.heavy ? HEAVY : 0) | (in.dodge ? DODGE : 0) |
-             (in.gb ? GB : 0) | (in.downP ? DOWNP : 0) | (in.guard ? GUARD : 0);
-    n.stance = (int8_t)in.stance;
+             (in.toss ? TOSS : 0) | (in.downP ? DOWNP : 0) | (in.heavyHeld ? HOLD : 0);
     return n;
   }
   Intent unpack() const {
     Intent in;
     in.mx = mx / 100.f; in.my = my / 100.f;
     in.jump = bits & JUMP; in.light = bits & LIGHT; in.heavy = bits & HEAVY; in.dodge = bits & DODGE;
-    in.gb = bits & GB; in.downP = bits & DOWNP; in.guard = bits & GUARD;
-    in.stance = stance;
+    in.toss = bits & TOSS; in.downP = bits & DOWNP; in.heavyHeld = bits & HOLD;
     return in;
   }
   NetInput held() const { NetInput n = *this; n.bits &= (uint8_t)~EDGES; return n; }  // for prediction

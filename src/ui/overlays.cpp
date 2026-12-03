@@ -13,6 +13,7 @@ void App::go(ScreenId s) {
 }
 
 void App::startMatch() {
+  cfg.seed = 1 + (uint32_t)irand(1 << 30);
   game = std::make_unique<Game>(cfg);
   go(ScreenId::Fight);
 }
@@ -28,7 +29,6 @@ Screen* screenFor(ScreenId id) {
   static PauseScreen pause;
   static ResultsScreen results;
   static OnlineScreen online;
-  static CodeScreen code;
   static LobbyScreen lobby;
   static NetFightScreen netFight;
   switch (id) {
@@ -42,7 +42,6 @@ Screen* screenFor(ScreenId id) {
     case ScreenId::Pause: return &pause;
     case ScreenId::Results: return &results;
     case ScreenId::Online: return &online;
-    case ScreenId::Code: return &code;
     case ScreenId::Lobby: return &lobby;
     case ScreenId::NetFight: return &netFight;
   }
@@ -93,11 +92,11 @@ void PauseScreen::draw(App& app, const View& v) {
 void ResultsScreen::enter(App& app) {
   sel = 0; t = 0;
   hero.clear();
-  Fighter* w = app.game->winner;
+  Fighter* w = app.game->winnerF();
   if (w) {
     hero.emplace_back(w->def, w->idx, 0.f, 0.f, w->team, w->tag, 3);
     Fighter& h = hero.back();
-    h.onGround = true; h.guard = true; h.stance = HIGH; h.facing = 1;
+    h.onGround = 1; h.weapon = w->def->weapons[0]; h.facing = 1;
   }
 }
 void ResultsScreen::update(App& app) {
@@ -131,7 +130,7 @@ void ResultsScreen::draw(App& app, const View& v) {
   D::resetTransform();
   D::rectH(v.x, v.y, v.w, v.h, rgb255(5, 3, 8, 0.92f), rgb255(5, 3, 8, 0.7f));
   float s = std::fmin(v.w / 1600.f, v.h / 900.f);
-  Fighter* w = g.winner;
+  Fighter* w = g.winnerF();
   if (!hero.empty() && w) {
     D::save(); D::additive(true);
     D::radial(v.x + v.w * 0.25f, v.y + v.h * 0.6f, 380 * s, withA(w->team, 0.35f), withA(w->team, 0));
@@ -146,13 +145,13 @@ void ResultsScreen::draw(App& app, const View& v) {
     const Fighter& f = g.fighters[i];
     UI::text(f.tag + " " + f.def->name, tx + (i ? 1 : -1) * tw * 0.25f, ty + 34 * s, 18 * s, f.team, CENTER, 0.15f);
   }
-  const char* rows[5] = {"KOS", "DAMAGE DEALT", "PARRIES", "BLOCKS", "GUARD BREAKS"};
-  for (int r = 0; r < 5; r++) {
-    float y = ty + 76 * s + r * 40 * s;
+  const char* rows[4] = {"KOS", "DAMAGE DEALT", "HITS LANDED", "WEAPONS THROWN"};
+  for (int r = 0; r < 4; r++) {
+    float y = ty + 76 * s + r * 48 * s;
     UI::text(rows[r], tx, y, 14 * s, withA(WHITE, 0.55f), CENTER, 0.13f);
     for (size_t i = 0; i < g.fighters.size(); i++) {
-      const Stats& st = g.fighters[i].stats;
-      int val = r == 0 ? st.kos : r == 1 ? (int)std::lround(st.dealt) : r == 2 ? st.parries : r == 3 ? st.blocks : st.gbs;
+      const Fighter& st = g.fighters[i];
+      int val = r == 0 ? st.kos : r == 1 ? (int)std::lround(st.dealt) : r == 2 ? st.hits : st.tosses;
       UI::text(std::to_string(val), tx + (i ? 1 : -1) * tw * 0.25f, y, 22 * s, WHITE, CENTER, 0.15f);
     }
   }
