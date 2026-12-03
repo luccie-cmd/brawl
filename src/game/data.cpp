@@ -3,7 +3,7 @@
 const CharDef CHARS[NCHARS] = {
     {ALDRIC, "ALDRIC", "The Oathsworn", "Steady knight, clean combos.",
      {Weapon::Sword, Weapon::Greatsword}, 5, 6, 5, 6, 100, 1.0f, 0xaeb8c6, 0x3f4a5c, 0xe2b85a, 0x2a4f9a, 0x7fd4ff},
-    {HROKA, "HROKA", "Ashborn Reaver", "Brute with deadly signatures.",
+    {HROKA, "HROKA", "Ashborn Reaver", "Brute with deadly vow strikes.",
      {Weapon::Axe, Weapon::Maul}, 8, 5, 5, 4, 108, 1.25f, 0x6f6660, 0x2d2724, 0xc96a2b, 0x8e1f1f, 0xff7a2a},
     {ISOLDE, "ISOLDE", "Glaive of the Tide", "Juggles from a safe distance.",
      {Weapon::Glaive, Weapon::Saber}, 4, 7, 4, 7, 96, 0.88f, 0xd9e2e8, 0x4d6470, 0x5fd3c2, 0x1b6f74, 0xa6fff1},

@@ -9,7 +9,7 @@
 struct Attack {
   int32_t id = 0, slot = 0, charge = 0;
   enum { HIT = 1, BLOCKED = 2 };
-  int32_t hit = 0, gc = 0;   // gc = gravity cancelled ground move
+  int32_t hit = 0, gc = 0;   // gc = air stance ground move
   int32_t chain = 0;         // combo follow-up: comes out faster than an opener
 };
 

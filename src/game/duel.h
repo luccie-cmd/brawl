@@ -1,4 +1,4 @@
-// Duelling rules: directional guard, parries, guard breaks and weapon swaps.
+// Duelling rules: directional guard, parries, grapples and weapon swaps.
 #pragma once
 #include "fighter.h"
 
@@ -11,7 +11,7 @@ void separate(Fighter& a, Fighter& b, const Stage& s);  // grounded duellists ke
 void updGuard(Fighter& f, const Fighter& opp);
 bool block(Game& g, Fighter& att, Fighter& def);     // true if the attack was blocked
 bool tryParry(Fighter& f, Fighter& att);
-bool startBreakOrSwap(Fighter& f);                    // down + guard break swaps weapons
+bool startBreakOrSwap(Fighter& f);                    // down + grapple swaps weapons
 void startBreak(Fighter& f);
 void updBreak(Fighter& f, Fighter& opp);
 void updGrabbing(Fighter& f, Fighter& opp);

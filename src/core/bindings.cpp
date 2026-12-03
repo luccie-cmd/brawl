@@ -15,11 +15,11 @@ const std::vector<Bind::Action> KB_ACTIONS = {
     {In::L, "MOVE LEFT", "left"}, {In::R, "MOVE RIGHT", "right"},
     {In::U, "AIM / GUARD HIGH", "up"}, {In::D, "AIM / GUARD LOW", "down"},
     {In::JUMP, "JUMP", "jump"}, {In::LIGHT, "LIGHT ATTACK", "light"}, {In::HEAVY, "HEAVY / PARRY", "heavy"},
-    {In::DODGE, "DODGE / FEINT", "dodge"}, {In::GB, "GUARD BREAK", "gb"}, {In::GUARD, "GUARD (HOLD)", "guard"},
+    {In::DODGE, "DODGE / FEINT", "dodge"}, {In::GB, "GRAPPLE", "gb"}, {In::GUARD, "GUARD (HOLD)", "guard"},
 };
 const std::vector<Bind::Action> PAD_ACTIONS = {
     {In::JUMP, "JUMP", "jump"}, {In::LIGHT, "LIGHT ATTACK", "light"}, {In::HEAVY, "HEAVY / PARRY", "heavy"},
-    {In::DODGE, "DODGE / FEINT", "dodge"}, {In::GB, "GUARD BREAK", "gb"}, {In::GUARD, "GUARD (HOLD)", "guard"},
+    {In::DODGE, "DODGE / FEINT", "dodge"}, {In::GB, "GRAPPLE", "gb"}, {In::GUARD, "GUARD (HOLD)", "guard"},
     {In::START, "PAUSE", "pause"},
 };
 

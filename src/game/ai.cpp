@@ -76,7 +76,7 @@ Intent AI::think(Fighter& f, Fighter* o) {
   }
   techRoll = -1;
   if (f.state == St::Grabbing) { in.mx = f.x >= g.x + g.w / 2 ? 1.f : -1.f; return in; }  // toward the nearest edge
-  // Feint signatures that are about to run into the right guard.
+  // Feint vow strikes that are about to run into the right guard.
   if (p.exact && f.state == St::Attack && f.atk.slot >= NSIG && o->guard && o->stance == Duel::zoneOf(f.move()) &&
       f.t == f.startup() - 8 && frand() < p.gb) {
     (frand() < 0.6f ? in.gb : in.dodge) = true;

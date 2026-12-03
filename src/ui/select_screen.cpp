@@ -104,7 +104,7 @@ void SelectScreen::drawCard(int i, float x, float y, float w, float h, float s) 
   D::noScissor();
   UI::text(def.name, x + w / 2, y + h * 0.76f, 28 * s, WHITE, CENTER, 0.15f);
   UI::text(def.title, x + w / 2, y + h * 0.83f, 13 * s, hex(def.trim), CENTER, 0.13f);
-  const char* lbl[4] = {"STR", "DEX", "DEF", "SPD"};
+  const char* lbl[4] = {"MIGHT", "TEMPO", "PLATE", "PACE"};
   int val[4] = {def.str, def.dex, def.def, def.spd};
   for (int j = 0; j < 4; j++) {
     float sx = x + 16 * s + j * ((w - 32 * s) / 4), sy = y + h * 0.9f, bw = 38 * s;

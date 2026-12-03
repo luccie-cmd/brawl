@@ -5,9 +5,9 @@ their guard, then knock them off the screen. Local, against the CPU, or online w
 
 ## Champions
 
-Every champion carries two weapons and has unique signatures for both.
+Every champion carries two weapons and has unique vow strikes for both.
 
-| Name | Weapons | STR | DEX | DEF | SPD |
+| Name | Weapons | Might | Tempo | Plate | Pace |
 |---|---|---|---|---|---|
 | Aldric, The Oathsworn | Sword, Greatsword | 5 | 6 | 5 | 6 |
 | Hroka, Ashborn Reaver | Axe, Maul | 8 | 5 | 5 | 4 |
@@ -69,10 +69,10 @@ locally: `ironvow-server 8791`, then start the games with `--server ws://127.0.0
 | Move / aim | Left stick / D-pad | W A S D | Arrows |
 | Jump | A | Space | Num 0 |
 | Light attack | X | J | Num 1 |
-| Signature / recovery / parry | Y | K | Num 2 |
+| Vow strike / rising strike / parry | Y | K | Num 2 |
 | Dodge / dash / feint | B | L | Num 3 |
 | Guard (hold) | LB / LT | Left Shift | Right Shift / Num 4 |
-| Guard break (with down: swap weapon) | RB / RT | I / H | Num 5 |
+| Grapple (with down: swap weapon) | RB / RT | I / H | Num 5 |
 | Pause | Start | Esc | Num + |
 
 Rebind everything in **Main menu > Controls**.
@@ -80,19 +80,19 @@ Rebind everything in **Main menu > Controls**.
 ### Duelling
 
 - Attacks come from **high, middle or low**. The marker above a fighter shows which:
-  red for a light, orange for a signature, flashing when it can be parried.
+  gold for a light, magenta for a vow strike, flashing white when it can be parried.
 - **Block:** hold guard and match the direction (up for high, down for low).
 - **Parry:** while guarding the right way, press heavy just before the hit lands.
-- **Guard break:** grabs a guarding rival; then hold a direction to throw them. When
-  grabbed, press guard break to counter. Attacks beat guard breaks.
-- **Feint:** cancel a signature's windup with dodge, or into a guard break.
+- **Grapple:** grabs a guarding rival; then hold a direction to throw them. When
+  grabbed, press grapple to counter. Attacks beat grapples.
+- **Feint:** cancel a vow strike's windup with dodge, or into a grapple.
 
 ### Movement and combos
 
 - Neutral, side and down are different attacks, on the ground and in the air.
-- Heavy in the air is a recovery; down + heavy is a ground pound.
+- Heavy in the air is a rising strike; down + heavy is a plunge.
 - Dodge with a direction on the ground is a dash; in the air it's a directional dodge.
-- Spot dodge in the air, then attack, to use a ground move mid-air (gravity cancel).
+- Spot dodge in the air, then attack, to use a ground move mid-air (air stance).
 - Combos: when a light attack lands, go straight into a different attack, a jump or a
   dodge. Each move works once per combo.
 - Jump off walls to regain air jumps. Down + jump drops through platforms.

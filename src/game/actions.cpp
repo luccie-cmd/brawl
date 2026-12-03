@@ -36,7 +36,7 @@ void updAttack(Fighter& f) {
   const Move& m = f.move();
   Attack& a = f.atk;
   bool air = !f.onGround;
-  // Feint: drop a signature early in its windup, or turn it into a guard break.
+  // Feint: drop a vow strike early in its windup, or turn it into a grapple.
   if (a.slot >= NSIG && f.t < f.startup() - 5 && (f.buf[B_DODGE] || (f.buf[B_BREAK] && !air))) {
     bool brk = !f.buf[B_DODGE];
     f.buf[B_DODGE] = f.buf[B_BREAK] = 0;
@@ -45,7 +45,7 @@ void updAttack(Fighter& f) {
     if (brk) Duel::startBreak(f);
     return;
   }
-  // Hold heavy to charge a signature just before it comes out.
+  // Hold heavy to charge a vow strike just before it comes out.
   if (a.slot >= NSIG && f.t == f.startup() - 1 && f.inp.heavyHeld && a.charge < Fighter::MAX_CHARGE) { a.charge++; f.t--; }
 
   if (f.t < f.startup() && air && (a.slot == RECOVERY || a.slot == GPOUND)) { f.vx *= 0.85f; f.vy *= 0.6f; }
@@ -92,7 +92,7 @@ bool startDodge(Fighter& f) {
 
 void updDodge(Fighter& f) {
   const DodgeInfo& d = f.dodge;
-  // Gravity cancel: a spot dodge in the air can turn into any grounded attack.
+  // air stance: a spot dodge in the air can turn into any grounded attack.
   if (d.air && d.dx == 0 && d.dy == 0 && f.t >= 5 && f.t < 18 && (f.buf[B_LIGHT] || f.buf[B_HEAVY])) {
     startAttack(f, f.buf[B_HEAVY] > 0, true);
     return;

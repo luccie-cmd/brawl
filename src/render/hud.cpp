@@ -7,30 +7,45 @@
 #include "../gfx/font.h"
 
 namespace {
-// Portrait whose ring and glow carry the damage colour, plus stocks and weapon.
+Path crest(float x, float y, float r) {  // heater shield
+  Path p;
+  p.move(x - r, y - r).line(x + r, y - r).line(x + r, y + r * 0.2f).line(x + r * 0.55f, y + r * 0.8f);
+  p.line(x, y + r * 1.15f).line(x - r * 0.55f, y + r * 0.8f).line(x - r, y + r * 0.2f);
+  return p;
+}
+
+// Crest, lives and a row of iron plates that heat up one by one as damage builds.
 void panel(const Fighter& f, float x, float y, float w, float h, bool right) {
-  float S = h / 96.f, er = 40 * S, ex = right ? x + w - er - 6 * S : x + er + 6 * S, ey = y + h / 2;
+  float S = h / 96.f, r = 30 * S, ex = right ? x + w - r - 8 * S : x + r + 8 * S, ey = y + h / 2 - 2 * S;
   auto at = [&](float off) { return right ? x + w - off * S : x + off * S; };
   Align al = right ? RIGHT : LEFT;
-  D::roundRect(x, y + 14 * S, w, h - 28 * S, 14 * S, Paint::linear({0, y}, {0, y + h}, rgb255(18, 14, 24, 0.82f), rgb255(6, 4, 10, 0.9f)));
   float sh = f.anim.dmgShake > 0 ? f.anim.dmgShake * 0.5f * S : 0;
-  ex += (frand() - 0.5f) * sh; ey += (frand() - 0.5f) * sh;
-
-  Col dmg = f.alive() ? HUD::dmgColor(f.damage) : rgb255(60, 56, 66), cloth = hex(f.def->cloth);
-  D::save(); D::additive(true); D::radial(ex, ey, er * 1.6f, withA(dmg, 0.35f), withA(dmg, 0)); D::restore();
-  D::circle(ex, ey, er + 3 * S, rgb255(8, 6, 12));
-  D::circle(ex, ey, er, dmg);
-  D::fill(Path().arc(ex, ey, er - 9 * S, 0, TAU, 40), Paint::radial({ex, ey - er * 0.4f}, er * 1.3f, shade(cloth, 0.3f), shade(cloth, -0.5f)));
+  float jx = (frand() - 0.5f) * sh, jy = (frand() - 0.5f) * sh;
+  Col cloth = hex(f.def->cloth);
+  D::rectH(right ? x : ex, y + 12 * S, right ? ex - x : x + w - ex, h - 24 * S, rgb255(8, 6, 12, right ? 0.f : 0.85f), rgb255(8, 6, 12, right ? 0.85f : 0.f));
+  D::fill(crest(ex, ey, r + 4 * S), Paint(f.team));
+  D::fill(crest(ex, ey, r), Paint::linear({ex, ey - r}, {ex, ey + r}, shade(cloth, 0.25f), shade(cloth, -0.5f)));
   TextStyle em;
-  em.px = 34 * S; em.col = hex(f.def->trim); em.weight = 0.16f;
+  em.px = 32 * S; em.col = hex(f.def->trim); em.weight = 0.16f;
   Txt::draw(std::string(1, f.def->name[0]), ex, ey, em);
 
-  Txt::simple(f.tag + "  " + f.def->name, at(100), y + 34 * S, 16 * S, f.team, al, 0.16f);
-  Txt::simple(weaponName(f.weapon), at(100), y + 54 * S, 11 * S, withA(WHITE, 0.8f), al, 0.14f);
+  Txt::simple(f.def->name, at(84), y + 26 * S, 16 * S, f.team, al, 0.16f);
+  Txt::simple(f.tag + " - " + weaponName(f.weapon), at(84), y + 76 * S, 11 * S, withA(WHITE, 0.8f), al, 0.14f);
+  const int PLATES = 8;
+  const float EACH = 25, pw = 24 * S, skew = 5 * S;
+  for (int i = 0; i < PLATES; i++) {
+    float fill = f.alive() ? clampf((f.damage - i * EACH) / EACH, 0, 1) : 0;
+    float px = at(88 + i * 27.f) + jx - (right ? pw : 0), py = y + 41 * S + jy, ph = 20 * S;
+    auto plate = [&](float w0, Col c) {
+      float a = right ? px + pw - w0 : px, b = a + w0;
+      D::quad({a + skew, py}, {b + skew, py}, {b, py + ph}, {a, py + ph}, c, c, c, c);
+    };
+    plate(pw, rgb255(58, 62, 74));
+    if (fill > 0) plate(pw * fill, HUD::dmgColor(f.damage));
+  }
   for (int i = 0; i < f.stocks; i++) {
-    float sx = at(106 + i * 18.f), sy = y + 71 * S;
-    D::circle(sx, sy, 6.5f * S, rgb255(8, 6, 12));
-    D::circle(sx, sy, 5 * S, f.team);
+    float sx = at(200 + i * 18.f), sy = y + 26 * S, k = 7 * S;
+    D::quad({sx, sy - k}, {sx + k * 0.7f, sy}, {sx, sy + k}, {sx - k * 0.7f, sy}, f.team, f.team, f.team, f.team);
   }
 }
 
@@ -79,15 +94,16 @@ void bigText(const View& v, const std::string& s, Col c, float scale) {
 
 namespace HUD {
 Col dmgColor(float p) {
+  // Iron in a forge: dull red, orange, yellow, white-hot.
   static const float P[5] = {0, 50, 100, 150, 220};
-  static const float C[5][3] = {{255, 255, 255}, {255, 224, 110}, {255, 140, 40}, {230, 40, 40}, {130, 10, 20}};
+  static const float C[5][3] = {{120, 50, 50}, {190, 50, 36}, {245, 120, 30}, {255, 205, 70}, {255, 250, 230}};
   for (int i = 1; i < 5; i++) {
     if (p <= P[i]) {
       float t = (p - P[i - 1]) / (P[i] - P[i - 1]);
       return rgb255(lerpf(C[i - 1][0], C[i][0], t), lerpf(C[i - 1][1], C[i][1], t), lerpf(C[i - 1][2], C[i][2], t));
     }
   }
-  return rgb255(130, 10, 20);
+  return rgb255(255, 250, 230);
 }
 
 void draw(Game& g, const View& v) {
@@ -106,6 +122,6 @@ void draw(Game& g, const View& v) {
   } else if (g.fightT > 0) {
     bigText(v, "FIGHT!", hex(0xffcf5a), 1 + g.fightT / 120.f);
   }
-  if (g.over > 20) bigText(v, "GAME!", WHITE, std::fmin(1.1f, 0.6f + g.over / 60.f));
+  if (g.over > 20) bigText(v, "DUEL OVER", WHITE, std::fmin(0.9f, 0.5f + g.over / 60.f));
 }
 }  // namespace HUD

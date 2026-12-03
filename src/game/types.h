@@ -10,7 +10,7 @@ constexpr int NWEAPONS = 6;
 enum Dir { HIGH = 0, MID = 1, LOW = 2, DOWN = 3, RISE = 4, NDIRS = 5 };
 
 // Every attack a fighter has. Ground and air versions share the light button;
-// heavy is a signature on the ground, a recovery / ground pound in the air.
+// heavy is a vow strike on the ground, a recovery / plunge in the air.
 enum Slot { NLIGHT, SLIGHT, DLIGHT, NAIR, SAIR, DAIR, RECOVERY, GPOUND, NSIG, SSIG, DSIG, NSLOTS };
 
 struct Intent {
@@ -18,7 +18,7 @@ struct Intent {
   bool jump = false, light = false, heavy = false, dodge = false, gb = false;
   bool guard = false;      // held; my picks the direction
   bool downP = false;      // drop through a soft platform
-  bool heavyHeld = false;  // charges a signature
+  bool heavyHeld = false;  // charges a vow strike
 };
 
 enum class Ev { Jump, WallJump, Land, GroundBounce, Swing, Dodge, Dash, Hit, Block, Parry, BreakStart, Grab, Tech, Bounce, Feint, Swap, Respawn, KO };

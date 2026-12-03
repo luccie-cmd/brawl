@@ -155,7 +155,7 @@ void LobbyScreen::draw(App& app, const View& v) {
   float iy = py + ph + 26 * sc;
   UI::text(s->randomMap() ? "RANDOM MAP" : s->isHost ? "CHOOSE THE MAP" : "MAP - CHOSEN BY THE HOST", cx, iy, 18 * sc, hex(0xf1c46a), CENTER, 0.15f);
   drawMaps(*s, s->randomMap() ? -1 : stage, v, iy + 20 * sc, sc);
-  std::string stocks = "STOCKS: " + std::to_string(s->isHost ? s->mine.stocks : s->theirs.stocks);
+  std::string stocks = "LIVES: " + std::to_string(s->isHost ? s->mine.stocks : s->theirs.stocks);
   UI::text(stocks + "   -   " + s->status() + "   -   PING " + std::to_string(s->pingMs) + " MS", cx, iy + 170 * sc,
            15 * sc, withA(WHITE, 0.6f), CENTER, 0.13f);
   UI::hint(s->mine.ready ? "WAITING FOR RIVAL...     B / ESC UNREADY"

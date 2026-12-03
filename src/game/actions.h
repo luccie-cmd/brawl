@@ -1,4 +1,4 @@
-// Fighter actions: attacks (with gravity cancels and charged signatures), dodges and dashes.
+// Fighter actions: attacks (with air stance and charged vow strikes), dodges and dashes.
 #pragma once
 #include "fighter.h"
 

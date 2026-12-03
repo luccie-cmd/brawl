@@ -103,7 +103,7 @@ void updBreak(Fighter& f, Fighter& o) {
   if (f.t != GB_HIT || !o.alive() || o.isInvuln() || o.state == St::Hitstun) return;
   float dx = (o.x - f.x) * f.facing;
   if (dx < -12 || dx > 88 || std::fabs(o.y - f.y) > 60) return;
-  if (o.state == St::Attack && o.t < o.startup() + o.move().active) {  // attacks beat guard breaks
+  if (o.state == St::Attack && o.t < o.startup() + o.move().active) {  // attacks beat grapples
     stagger(f, 22, -f.facing * 4.f);
     clash(f, Ev::Bounce, o);
     return;

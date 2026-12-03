@@ -40,7 +40,7 @@ std::vector<ModeScreen::Item> ModeScreen::items(App& app) {
       {"VERSUS CPU", std::string("DIFFICULTY: ") + aiLevelName(app.cfg.level) + "   < >"},
       {"LOCAL VERSUS", "TWO PLAYERS - CONTROLLERS OR SHARED KEYBOARD"},
       {"ONLINE", "QUICK MATCH OR PLAY A FRIEND WITH A ROOM CODE"},
-      {"STOCKS: " + std::to_string(app.cfg.stocks), "< > TO CHANGE"},
+      {"LIVES: " + std::to_string(app.cfg.stocks), "< > TO CHANGE"},
       {"CONTROLS", "REBIND KEYBOARD AND CONTROLLER"},
       {"HOW TO PLAY", "GUARD, PARRY, COMBO"},
       {"QUIT", "RETURN TO DESKTOP"},
@@ -83,19 +83,19 @@ Rows rowsFor(int prof) {
   bool pad = prof == Bind::PAD;
   return {{pad ? "STICK / D-PAD" : n(In::L) + "  " + n(In::R), "MOVE"},
           {n(In::JUMP), "JUMP (DOWN + JUMP: DROP)"}, {n(In::LIGHT), "LIGHT ATTACK"},
-          {n(In::HEAVY), "SIGNATURE / PARRY"}, {n(In::DODGE), "DODGE / DASH / FEINT"},
-          {n(In::GB), "GUARD BREAK (DOWN: SWAP WEAPON)"}, {n(In::GUARD), "GUARD (HOLD) + UP / DOWN"}, {pad ? "DOWN" : n(In::D), "FAST FALL"},
+          {n(In::HEAVY), "VOW STRIKE / PARRY"}, {n(In::DODGE), "DODGE / DASH / FEINT"},
+          {n(In::GB), "GRAPPLE (DOWN: SWAP WEAPON)"}, {n(In::GUARD), "GUARD (HOLD) + UP / DOWN"}, {pad ? "DOWN" : n(In::D), "FAST FALL"},
           {pad ? n(In::START) : "ESC", "PAUSE"}};
 }
 const char* RULES[] = {
-    "Damage sends your rival flying. Knock them off the screen to take a stock.",
-    "Attacks come from high, middle or low. The arcs above a fighter show which.",
+    "Damage heats your rival's iron. The hotter it is, the further they fly off the screen.",
+    "Attacks come from high, middle or low. The gems above a fighter show which.",
     "Hold guard and match that direction to block: up for high, down for low.",
     "Parry: while guarding the right way, press heavy just before the hit lands.",
-    "Guard break beats a guard. Press it yourself when grabbed to counter.",
-    "Feint a signature with dodge, or turn it into a guard break.",
+    "A grapple beats a guard. Press it yourself when grabbed to counter.",
+    "Feint a vow strike with dodge, or turn it into a grapple.",
     "When a light attack lands, combo into a different attack, a jump or a dodge.",
-    "In the air, heavy carries you up and down + heavy is a ground pound.",
+    "In the air, heavy carries you up and down + heavy is a plunge.",
 };
 }  // namespace
 

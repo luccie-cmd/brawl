@@ -5,19 +5,8 @@
 #include "../gfx/font.h"
 
 namespace {
-const float SEG[3][2] = {{-115, -65}, {-25, 25}, {65, 115}};
-float rad(float d) { return d * PI / 180.f; }
-
-void arcSeg(float cx, float cy, float r, int dir, int facing, Col c, float lw, float frac = 1, float glow = 0) {
-  float a0 = SEG[dir][0], a1 = SEG[dir][1];
-  if (facing < 0) { float t = a0; a0 = 180 - a1; a1 = 180 - t; }
-  float end = a0 + (a1 - a0) * frac;
-  if (glow > 0) {
-    D::save(); D::additive(true);
-    D::arc(cx, cy, r, rad(a0), rad(end), lw + glow, withA(c, 0.25f * c.a));
-    D::restore();
-  }
-  D::arc(cx, cy, r, rad(a0), rad(end), lw, c);
+void gem(float x, float y, float rx, float ry, Col c) {
+  D::quad({x, y - ry}, {x + rx, y}, {x, y + ry}, {x - rx, y}, c, c, c, c);
 }
 }  // namespace
 
@@ -39,23 +28,34 @@ void drawShadow(const Fighter& f, const Stage& stage) {
   D::restore();
 }
 
-// Three arcs: your guard direction in team colour, an incoming attack in red
-// (light) or orange (heavy), flashing while it can be parried.
+// Three gems on a hanging banner, one per height. A guard lights its gem in team colour
+// between two bars; an attack lights it gold (light) or magenta (heavy) while two
+// sparks close in on it, and it flashes white while it can be parried.
 void drawZones(const Fighter& f, float cx, float cy, int frame) {
-  const float R = 23;
   bool atk = f.state == St::Attack && f.hasAtk && f.t < f.startup() + f.move().active;
   if (!atk && !f.guard && f.state != St::Break) return;
-  D::circle(cx, cy, R + 9, withA(rgb255(8, 6, 12), 0.72f));
-  if (f.state == St::Break) {
-    Col p = hex(0xc779ff);
-    D::quad({cx, cy - 11}, {cx + 9, cy}, {cx, cy + 11}, {cx - 9, cy}, p, p, p, p);
+  const Col back = withA(rgb255(8, 6, 12), 0.75f);
+  const float W = 15, H = 33, GAP = 20;
+  D::rect(cx - W, cy - H, 2 * W, 2 * H - 8, back);
+  D::tri({cx - W, cy + H - 8}, {cx + W, cy + H - 8}, {cx, cy + H + 5}, back, back, back);
+  if (f.state == St::Break) {  // grapple: a chain
+    for (int i = -1; i <= 1; i++) D::annulus(cx, cy + i * 13.f - 2, 5, 9, hex(0x7dffb0), hex(0x7dffb0));
     return;
   }
   int zone = atk ? Duel::zoneOf(f.move()) : f.stance, left = f.startup() - f.t;
-  Col c = !atk ? f.team : f.heavyAtk() ? hex(0xff8a1f) : hex(0xff3b3b);
-  if (atk && left >= 0 && left <= Duel::parryWindow(f) && ((frame >> 1) & 1)) c = hex(0xfff3c0);
-  for (int d = 0; d < 3; d++) arcSeg(cx, cy, R, d, f.facing, d == zone ? c : withA(WHITE, 0.3f), d == zone ? 11.f : 5.f, 1, d == zone ? 5.f : 0.f);
-  if (atk && left > 0) arcSeg(cx, cy, R + 10, zone, f.facing, WHITE, 3, (float)f.t / f.startup());
+  int row = zone == HIGH ? -1 : zone == LOW ? 1 : 0;
+  Col c = !atk ? f.team : f.heavyAtk() ? hex(0xff4fd8) : hex(0xffd23c);
+  if (atk && left >= 0 && left <= Duel::parryWindow(f) && ((frame >> 1) & 1)) c = WHITE;
+  for (int i = -1; i <= 1; i++)
+    if (i != row) gem(cx, cy + i * GAP - 2, 5, 5, withA(WHITE, 0.28f));
+  float y = cy + row * GAP - 2;
+  gem(cx, y, f.heavyAtk() && atk ? 15.f : 12.f, 10, c);
+  if (!atk) {
+    for (int s = -1; s <= 1; s += 2) D::rect(cx + s * 20.f - 2, y - 10, 4, 20, c);
+  } else if (left > 0) {
+    float d = 17 + 26.f * left / f.startup();
+    for (int s = -1; s <= 1; s += 2) gem(cx + s * d, y, 6, 4, c);
+  }
 }
 
 void draw(const Fighter& f, int frame) {

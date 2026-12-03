@@ -73,13 +73,13 @@ void Game::event(Ev e, Fighter& f, const EvData& d) {
       break;
     }
     case Ev::Grab:
-      fx.text(f.x, top, "GUARD BREAK", hex(0xd38bff), 30);
-      fx.ring(cx, cy, c255(200, 120, 255), 6, 85, 18, 5);
+      fx.text(f.x, top, "GRAPPLED", hex(0x7dffb0), 30);
+      fx.ring(cx, cy, c255(125, 255, 176), 6, 85, 18, 5);
       fx.addShake(5);
       Audio::gb();
       break;
     case Ev::Tech:
-      fx.text(f.x, top, "COUNTERED", hex(0x9fd4ff), 28);
+      fx.text(f.x, top, "BROKE FREE", hex(0x9fd4ff), 28);
       fx.ring(cx, cy, c255(160, 210, 255), 6, 70, 16, 4);
       Audio::clang(false);
       break;

@@ -16,7 +16,7 @@ class AI {
   struct Params {
     int react;       // frames before an attack is noticed
     float parry, block, dodge;  // chance to answer an attack each way (tried in this order)
-    float tech;      // chance to counter a guard break
+    float tech;      // chance to counter a grapple
     float gb;        // chance to break a guard instead of attacking into it
     float combo;     // chance to follow up on a hit
     float punish;    // chance to hit someone stuck in recovery
