@@ -59,17 +59,92 @@ void glaive(const CharDef& d) {
   D::roundRect(L - 39, -7, 8, 15, 2, Paint(OUTLINE));
   D::roundRect(L - 38, -6, 6, 13, 2, Paint(hex(d.trim)));
 }
+
+void maul(const CharDef& d) {
+  const float L = 100;
+  shaft(-30, L - 18, 5.5f, hex(0x4a3524));
+  for (float x : {-24.f, 24.f}) band(x, hex(d.trim));
+  // Squared hammer head, slightly flared striking faces.
+  Path h;
+  h.move(L - 30, -16).line(L - 2, -18).line(L - 2, 18).line(L - 30, 16);
+  D::stroke(h, 2.2f, OUTLINE, true);
+  D::fill(h, Paint::linear3({0, -18}, {0, 18}, hex(0xb7bec6), hex(0x7d858e), hex(0x3f454d)));
+  D::rect(L - 26, -14, 3, 28, withA(BLACK, 0.3f));
+  D::rect(L - 9, -14, 3, 28, withA(BLACK, 0.3f));
+  D::roundRect(L - 21, -6, 8, 12, 2, Paint(hex(d.trim)));
+  D::line(L - 2, -17, L - 2, 17, 2, withA(WHITE, 0.6f), false);
+  // Back spike.
+  Path s;
+  s.move(L - 18, -16).line(L - 14, -30).line(L - 10, -16);
+  D::stroke(s, 1.5f, OUTLINE, true);
+  D::fill(s, Paint(hex(0x5f666e)));
+}
+
+void saber(const CharDef& d) {
+  const float L = 80;
+  Col trim = hex(d.trim);
+  shaft(-13, 4, 4, hex(0x241a22));
+  D::circle(-15, 0, 4.2f, OUTLINE); D::circle(-15, 0, 3.2f, trim);
+  // Knuckle guard.
+  Path g;
+  g.move(5, -6).quad(-6, -14, -14, -3, 8);
+  D::stroke(g, 2.4f, trim);
+  D::roundRect(2, -7, 6, 14, 2, Paint(OUTLINE));
+  D::roundRect(3, -6, 4, 12, 1.5f, Paint(trim));
+  // Curved single-edged blade sweeping toward +y.
+  Path p;
+  p.move(8, -3.5f).quad(L * 0.6f, -6, L, 6).quad(L * 0.55f, 4, 8, 3.5f);
+  D::stroke(p, 1.5f, OUTLINE, true);
+  D::fill(p, steel(-5, 6));
+  Path e;
+  e.move(10, 3).quad(L * 0.55f, 3.5f, L - 3, 5.5f, 8);
+  D::stroke(e, 1.2f, withA(rgb255(255, 120, 150), 0.7f));
+}
+
+void greatsword(const CharDef& d) {
+  const float L = 122;
+  Col trim = hex(d.trim);
+  shaft(-26, 6, 4.8f, hex(0x2e2a3a));
+  for (float x : {-18.f, -6.f}) band(x, trim);
+  D::circle(-28, 0, 6, OUTLINE); D::circle(-28, 0, 4.8f, trim);
+  // Wide crossguard with drooping quillons.
+  Path q;
+  q.move(4, -20).quad(10, -10, 8, 0).quad(10, 10, 4, 20).line(10, 20).quad(15, 10, 13, 0).quad(15, -10, 10, -20);
+  D::stroke(q, 1.6f, OUTLINE, true);
+  D::fill(q, Paint(trim));
+  Path p;
+  p.move(13, -6.5f).line(L - 20, -5.5f).line(L, 0).line(L - 20, 5.5f).line(13, 6.5f);
+  D::stroke(p, 1.6f, OUTLINE, true);
+  D::fill(p, steel(-6.5f, 6.5f));
+  D::line(15, 0, L - 26, 0, 2, withA(hex(0x46505f), 0.8f), false);
+  D::save(); D::additive(true);
+  for (float x = 24; x < L - 30; x += 16) D::rect(x, -1.2f, 6, 2.4f, withA(trim, 0.55f));
+  D::restore();
+}
 }  // namespace
 
 namespace Weapons {
 float len(const CharDef& d) {
-  return d.weapon == Weapon::Sword ? 84.f : d.weapon == Weapon::Axe ? 98.f : 126.f;
+  switch (d.weapon) {
+    case Weapon::Sword: return 84.f;
+    case Weapon::Axe: return 98.f;
+    case Weapon::Glaive: return 126.f;
+    case Weapon::Maul: return 100.f;
+    case Weapon::Saber: return 80.f;
+    case Weapon::Greatsword: return 122.f;
+  }
+  return 90.f;
 }
 
 void draw(const CharDef& d, bool glint) {
-  if (d.weapon == Weapon::Sword) sword(d);
-  else if (d.weapon == Weapon::Axe) axe(d);
-  else glaive(d);
+  switch (d.weapon) {
+    case Weapon::Sword: sword(d); break;
+    case Weapon::Axe: axe(d); break;
+    case Weapon::Glaive: glaive(d); break;
+    case Weapon::Maul: maul(d); break;
+    case Weapon::Saber: saber(d); break;
+    case Weapon::Greatsword: greatsword(d); break;
+  }
   if (!glint) return;
   D::save();
   D::additive(true);

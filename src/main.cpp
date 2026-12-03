@@ -74,8 +74,8 @@ int main(int argc, char** argv) {
 
   App app;
   if (opt.demo || opt.scene == "fight") {
-    app.cfg.players[0] = {0, -1, true};
-    app.cfg.players[1] = {1, -1, true};
+    app.cfg.players[0] = {((opt.chars[0] % NCHARS) + NCHARS) % NCHARS, -1, true};
+    app.cfg.players[1] = {((opt.chars[1] % NCHARS) + NCHARS) % NCHARS, -1, true};
     app.cfg.stage = opt.stage % NSTAGES;
     app.cfg.level = 2;
     app.startMatch();

@@ -67,10 +67,61 @@ void slab(const StageFx& st, const Plat& g, int t) {
       Path v; v.move(x, g.y + 4).quad(x + 8, g.y + l / 2, x - 2, g.y + l, 8);
       D::stroke(v, 3, rgb255(70, 140, 50, 0.9f));
     }
+  } else if (sd.theme == Theme::Dunes) {
+    Col sand = hex(0xf0cf94);
+    for (float x = g.x; x < g.x + g.w; x += 70) {
+      Path p; p.ellipse(x + 35, g.y + 2, 40, 6 + std::fabs(std::fmod(x * 3, 5.f)), 0, PI, TAU, 10);
+      D::fill(p, Paint(sand));
+    }
+    Col glyph = withA(hex(0x6a3e1e), 0.55f);
+    for (float x = g.x + 30; x < g.x + g.w - 30; x += 50) {
+      D::rect(x, g.y + 22, 14, 3, glyph);
+      D::rect(x + 5, g.y + 26, 4, 12, glyph);
+      D::circle(x + 7, g.y + 44, 3, glyph);
+    }
+  } else if (sd.theme == Theme::Forge) {
+    D::save(); D::additive(true);
+    for (float x = g.x + 50; x < g.x + g.w - 40; x += 95) {
+      float pulse = 0.55f + 0.45f * std::sin(t * 0.06f + x * 0.1f);
+      Col lava = rgb255(255, 110, 30, 0.8f * pulse);
+      D::line(x, g.y + 8, x + 14, g.y + 30, 2.5f, lava);
+      D::line(x + 14, g.y + 30, x + 6, g.y + 52, 2, lava);
+      D::line(x + 14, g.y + 30, x + 32, g.y + 40, 1.6f, lava);
+      D::radial(x + 14, g.y + 30, 26, rgb255(255, 90, 20, 0.25f * pulse), rgb255(255, 90, 20, 0));
+    }
+    D::restore();
+    for (float x = g.x + 10; x < g.x + g.w; x += 60) D::circle(x, g.y + 4, 3, hex(0x2a201c));
+  } else if (sd.theme == Theme::Astral) {
+    D::save(); D::additive(true);
+    for (float x = g.x + 40; x < g.x + g.w - 30; x += 60) {
+      float a = 0.35f + 0.3f * std::sin(t * 0.05f + x * 0.05f);
+      Col c = rgb255(170, 140, 255, a);
+      D::quad({x, g.y + 20}, {x + 8, g.y + 32}, {x, g.y + 44}, {x - 8, g.y + 32}, c, c, c, c);
+    }
+    D::restore();
+    Col cr = hex(0xb49cff);
+    for (float x : {g.x + 30, g.x + g.w - 50}) {
+      D::tri({x, g.y - 2}, {x + 10, g.y - 40}, {x + 20, g.y - 2}, cr, shade(cr, 0.4f), cr);
+      D::tri({x + 14, g.y - 2}, {x + 26, g.y - 26}, {x + 34, g.y - 2}, shade(cr, -0.2f), cr, cr);
+    }
   } else {
     banner(g, -300, t);
     banner(g, 300, t);
   }
+}
+
+// Lava falls pouring off both ends of the forge slab.
+void lavaFalls(const Plat& g, int t) {
+  D::save(); D::additive(true);
+  for (float x : {g.x + 6, g.x + g.w - 34}) {
+    D::rectV(x, g.y + g.h, 28, 900, rgb255(255, 120, 30, 0.85f), rgb255(255, 60, 10, 0));
+    for (int i = 0; i < 5; i++) {
+      float yy = std::fmod(t * 5.f + i * 61, 500.f);
+      D::rect(x + 4 + (i % 3) * 7, g.y + g.h + yy, 3, 30, rgb255(255, 230, 150, 0.6f));
+    }
+    D::radial(x + 14, g.y + g.h, 90, rgb255(255, 120, 30, 0.35f), rgb255(255, 60, 10, 0));
+  }
+  D::restore();
 }
 
 void torch(float x, float y, int t) {
@@ -105,6 +156,30 @@ void softPlat(const StageDef& sd, const Plat& p, int t) {
       float l = 10 + std::fabs(std::fmod(x * 5, 18.f));
       D::tri({x - 4, y + h + 5}, {x + 4, y + h + 5}, {x, y + h + 5 + l}, ice, ice, ice);
     }
+  } else if (sd.theme == Theme::Dunes) {
+    Col sst = hex(0xc8935c);
+    D::quad({p.x - 8, y}, {p.x + p.w + 8, y}, {p.x + p.w - 10, y + h + 18}, {p.x + 10, y + h + 18}, sst, sst, shade(sst, -0.4f), shade(sst, -0.4f));
+    D::rect(p.x - 8, y - 2, p.w + 16, 5, hex(0xf0cf94));
+    for (float x = p.x + 20; x < p.x + p.w - 10; x += 34) D::line(x, y + 6, x - 6, y + h + 14, 1.5f, withA(BLACK, 0.25f), false);
+  } else if (sd.theme == Theme::Forge) {
+    for (float cx : {p.x + 14, p.x + p.w - 14}) {
+      for (float cy = y; cy > y - 900; cy -= 14) D::ellipse(cx, cy - 7, 4, 7, 0, rgb255(30, 24, 22, 0.9f));
+    }
+    D::rect(p.x, y, p.w, h, hex(0x2e2624));
+    for (float x = p.x + 6; x < p.x + p.w - 6; x += 12) D::rect(x, y + 4, 6, h - 6, hex(0x120c0a));
+    D::rect(p.x, y, p.w, 3, hex(0x6a5a52));
+    D::save(); D::additive(true);
+    D::rectV(p.x + 8, y + h, p.w - 16, 30, rgb255(255, 100, 30, 0.35f + 0.1f * std::sin(t * 0.1f + p.x)), rgb255(255, 60, 10, 0));
+    D::restore();
+    D::rectStroke(p.x, y, p.w, h, 2, withA(BLACK, 0.6f));
+  } else if (sd.theme == Theme::Astral) {
+    float bob = std::sin(t * 0.025f + p.x * 0.01f) * 3;
+    Col c0 = hex(0x8a80b0), c1 = hex(0x2a2048);
+    D::quad({p.x, y}, {p.x + p.w, y}, {p.x + p.w * 0.6f, y + h + 50 + bob}, {p.x + p.w * 0.4f, y + h + 50 + bob}, c0, c0, c1, c1);
+    D::rect(p.x - 2, y - 2, p.w + 4, 5, hex(0xc8b8ff));
+    D::save(); D::additive(true);
+    D::radial(p.x + p.w / 2, y + h + 60 + bob, 50, rgb255(170, 120, 255, 0.45f), rgb255(170, 120, 255, 0));
+    D::restore();
   } else {
     float bob = std::sin(t * 0.03f + p.x) * 2;
     Col s = hex(0x4c5a43);
@@ -127,5 +202,6 @@ void drawPlatforms(const StageFx& st, const Stage& stage, int t) {
   for (const Plat& p : stage.plats) if (p.soft) softPlat(sd, p, t);
   slab(st, g, t);
   if (sd.theme == Theme::Keep) { torch(g.x + 40, g.y, t); torch(g.x + g.w - 40, g.y, t); }
+  if (sd.theme == Theme::Forge) lavaFalls(g, t);
 }
 }  // namespace SR

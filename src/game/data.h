@@ -2,8 +2,8 @@
 #pragma once
 #include <cstdint>
 
-enum class Weapon { Sword, Axe, Glaive };
-enum CharId { ALDRIC = 0, HROKA = 1, ISOLDE = 2 };
+enum class Weapon { Sword, Axe, Glaive, Maul, Saber, Greatsword };
+enum CharId { ALDRIC = 0, HROKA = 1, ISOLDE = 2, KORVAN = 3, SABLE = 4, EIRA = 5 };
 
 struct AtkData {
   int windup, active, recovery;
@@ -22,7 +22,7 @@ struct CharDef {
   int power, spd, rch;
 };
 
-enum class Theme { Keep, Frost, Temple };
+enum class Theme { Keep, Frost, Temple, Dunes, Forge, Astral };
 struct PlatDef { float x, y, w; };
 
 struct StageDef {
@@ -44,7 +44,7 @@ struct StageDef {
   uint32_t stone, top, rock, grade;
 };
 
-constexpr int NCHARS = 3;
-constexpr int NSTAGES = 3;
+constexpr int NCHARS = 6;
+constexpr int NSTAGES = 6;
 extern const CharDef CHARS[NCHARS];
 extern const StageDef STAGES[NSTAGES];

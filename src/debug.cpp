@@ -12,6 +12,7 @@ Options parseOptions(int argc, char** argv) {
     if (a == "--demo") o.demo = true;
     else if (a == "--stage") o.stage = std::atoi(next().c_str());
     else if (a == "--scene") o.scene = next();
+    else if (a == "--chars") { o.chars[0] = std::atoi(next().c_str()); o.chars[1] = std::atoi(next().c_str()); }
     else if (a == "--ticks") o.ticks = std::atoi(next().c_str());
     else if (a == "--shot") o.shot = next();
     else if (a == "--fullscreen") o.fullscreen = true;

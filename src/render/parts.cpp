@@ -3,24 +3,9 @@
 #include "../gfx/draw.h"
 #include "pose.h"
 
-namespace {
-void glowSlit(float x0, float y0, float x1, float y1, Col c, float w = 2.2f) {
-  D::save();
-  D::additive(true);
-  D::line(x0, y0, x1, y1, w * 4, withA(c, 0.18f));
-  D::line(x0, y0, x1, y1, w * 2.2f, withA(c, 0.3f));
-  D::restore();
-  D::line(x0, y0, x1, y1, w, c);
-}
-Paint helmFill(const Fighter& f, float r, float hy) {
-  Col a = hex(f.def->armor);
-  return Paint::linear3({0, hy - r}, {0, hy + r}, shade(a, 0.35f), a, shade(a, -0.45f));
-}
-void shape(const Path& p, const Paint& paint, float lw = 2.2f) {
-  D::stroke(p, lw, OUTLINE, true);
-  D::fill(p, paint);
-}
-}  // namespace
+#include "parts_util.h"
+
+using namespace PartsUtil;
 
 namespace Parts {
 void tickCape(Fighter& f, const Pose& P) {
@@ -110,52 +95,6 @@ void drawTorso(const Fighter& f, const Pose& P, float shY) {
   tb.move(-ww * 0.2f, hip + 3).line(ww, hip + 3).line(ww * 0.9f + sway, hip + h * 0.2f).line(-ww * 0.1f + sway, hip + h * 0.19f);
   shape(tb, Paint(cloth), 2);
   D::line(ww * 0.4f, hip + 5, ww * 0.4f + sway, hip + h * 0.18f, 1.5f, trim, false);
-}
-
-void drawHead(const Fighter& f, float hx, float hy) {
-  const CharDef& d = *f.def;
-  float r = f.h() * 0.105f;
-  Col visor = hex(d.visor), trim = hex(d.trim);
-  if (d.id == ALDRIC) {
-    float s = std::sin(f.anim.t * 0.07f) * 2;
-    Path plume;
-    plume.move(hx - 2, hy - r * 1.05f)
-        .cubic(hx - r * 2.2f, hy - r * 1.6f, hx - r * 2.8f, hy + s, hx - r * 2.4f, hy + r * 0.9f + s)
-        .quad(hx - r * 1.4f, hy - r * 0.2f, hx - r * 0.4f, hy - r * 0.5f);
-    shape(plume, Paint(hex(d.cloth)));
-    Path helm = D::roundRectPath(hx - r, hy - r * 1.1f, r * 2, r * 2.2f, r * 0.55f);
-    shape(helm, helmFill(f, r, hy));
-    D::line(hx + r * 0.55f, hy - r * 1.05f, hx + r * 0.55f, hy + r, 2, trim, false);
-    glowSlit(hx - r * 0.1f, hy - r * 0.15f, hx + r * 0.95f, hy - r * 0.15f, visor);
-  } else if (d.id == HROKA) {
-    for (int side : {-1, 1}) {
-      Path horn;
-      horn.move(hx + side * r * 0.5f, hy - r * 0.6f)
-          .quad(hx + side * r * 1.9f + r * 0.4f, hy - r * 0.9f, hx + side * r * 1.2f + r * 0.9f, hy - r * 2.3f)
-          .quad(hx + side * r * 1.1f + r * 0.2f, hy - r * 1.2f, hx + side * r * 0.1f, hy - r * 0.95f);
-      shape(horn, Paint(hex(0xe6d9bb)));
-    }
-    Path dome;
-    dome.arc(hx, hy, r * 1.08f, PI, TAU, 14).line(hx + r * 1.08f, hy + r * 0.95f).line(hx - r * 1.08f, hy + r * 0.95f);
-    shape(dome, helmFill(f, r, hy));
-    Path beard;
-    beard.move(hx - r * 0.3f, hy + r * 0.7f).line(hx + r * 1.1f, hy + r * 0.7f).line(hx + r * 0.5f, hy + r * 2);
-    shape(beard, Paint(hex(0x5b3a22)));
-    glowSlit(hx + r * 0.2f, hy - r * 0.05f, hx + r, hy - r * 0.05f, visor, 2.6f);
-    glowSlit(hx + r * 0.6f, hy - r * 0.05f, hx + r * 0.6f, hy + r * 0.55f, visor, 1.8f);
-  } else {
-    Path helm;
-    helm.move(hx + r * 1.05f, hy + r * 0.2f)
-        .quad(hx + r * 1.1f, hy - r * 1.2f, hx - r * 0.2f, hy - r * 1.15f)
-        .quad(hx - r * 1.4f, hy - r, hx - r * 2.1f, hy + r * 0.75f)
-        .line(hx - r * 0.6f, hy + r * 0.4f).line(hx - r * 0.5f, hy + r).line(hx + r * 0.95f, hy + r * 0.95f);
-    shape(helm, helmFill(f, r, hy));
-    Path crest;
-    crest.move(hx + r * 0.6f, hy - r).quad(hx - r * 0.4f, hy - r * 2, hx - r * 1.6f, hy - r * 0.6f)
-        .quad(hx - r * 0.4f, hy - r * 1.3f, hx + r * 0.6f, hy - r);
-    shape(crest, Paint(trim));
-    glowSlit(hx + r * 0.05f, hy - r * 0.1f, hx + r, hy - r * 0.2f, visor);
-  }
 }
 
 void drawPauldron(const Fighter& f, float x, float y) {

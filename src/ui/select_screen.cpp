@@ -100,16 +100,16 @@ void SelectScreen::drawCard(int i, float x, float y, float w, float h, float s) 
   UI::panel(x, y, w, h, last >= 0 ? TEAM[last] : withA(WHITE, 0.1f), 18 * s);
   D::radial(x + w / 2, y + h * 0.5f, w * 0.7f, withA(hex(def.cloth), 0.5f), withA(hex(def.cloth), 0));
   D::scissor(x, y, w, h);
-  FR::preview(cards[i], x + w / 2, y + h * 0.66f, 1.25f * s);
+  FR::preview(cards[i], x + w * 0.4f, y + h * 0.66f, 1.1f * s);
   D::noScissor();
-  UI::text(def.name, x + w / 2, y + h * 0.76f, 30 * s, WHITE, CENTER, 0.15f);
-  UI::text(def.title, x + w / 2, y + h * 0.83f, 15 * s, hex(def.trim), CENTER, 0.13f);
+  UI::text(def.name, x + w / 2, y + h * 0.76f, 28 * s, WHITE, CENTER, 0.15f);
+  UI::text(def.title, x + w / 2, y + h * 0.83f, 13 * s, hex(def.trim), CENTER, 0.13f);
   const char* lbl[3] = {"POW", "SPD", "RCH"};
   int val[3] = {def.power, def.spd, def.rch};
   for (int j = 0; j < 3; j++) {
-    float sx = x + 22 * s + j * ((w - 44 * s) / 3), sy = y + h * 0.9f;
+    float sx = x + 16 * s + j * ((w - 32 * s) / 3), sy = y + h * 0.9f;
     UI::text(lbl[j], sx, sy, 11 * s, withA(WHITE, 0.5f), LEFT, 0.14f);
-    for (int p = 0; p < 5; p++) D::rect(sx + p * 11 * s, sy + 10 * s, 8 * s, 5 * s, p < val[j] ? hex(def.trim) : withA(WHITE, 0.12f));
+    for (int p = 0; p < 5; p++) D::rect(sx + p * 10 * s, sy + 10 * s, 7 * s, 5 * s, p < val[j] ? hex(def.trim) : withA(WHITE, 0.12f));
   }
   for (int k = 0; k < 2; k++) {
     if (slots[k].cursor != i || !(k == 0 || slots[1].cpu || slots[1].device >= 0)) continue;
@@ -148,7 +148,7 @@ void SelectScreen::draw(App& app, const View& v) {
   UI::backdrop(app, v, 0);
   float s = std::fmin(v.w / 1600.f, v.h / 900.f), cx = v.x + v.w / 2;
   UI::title("CHOOSE YOUR CHAMPION", cx, v.y + v.h * 0.08f, 54 * s, 4 * s);
-  float cw = 250 * s, ch = 330 * s, gap = 30 * s;
+  float cw = 212 * s, ch = 330 * s, gap = 16 * s;
   float x0 = cx - (NCHARS * cw + (NCHARS - 1) * gap) / 2, y0 = v.y + v.h * 0.15f;
   for (int i = 0; i < NCHARS; i++) drawCard(i, x0 + i * (cw + gap), y0, cw, ch, s);
   for (int i = 0; i < 2; i++) drawSlot(i, v, s);

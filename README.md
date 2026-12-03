@@ -3,6 +3,23 @@
 A 1v1 stance brawler: platform-fighter movement and ring-outs combined with
 directional guard / parry / guard-break dueling.
 
+## Champions
+
+| # | Name | Weapon | Style |
+|---|---|---|---|
+| 0 | Aldric, The Oathsworn | Sword | Balanced all-rounder |
+| 1 | Hroka, Ashborn Reaver | Axe | Heavy brute, slow stock-ending heavies |
+| 2 | Isolde, Glaive of the Tide | Glaive | Agile, longest reach, light frame |
+| 3 | Korvan, The Iron Bastion | Maul | Heaviest fighter, hardest-hitting heavies, slowest |
+| 4 | Sable, Night Raven | Saber | Fastest mover, three jumps, very light (easy to launch) |
+| 5 | Eira, Stormbound Blade | Greatsword | Long reach with solid weight and damage |
+
+## Battlefields
+
+Ashen Keep, Frostspire, Sunken Temple, Sunscar Mesa (wide, two staggered ledges),
+Cinder Forge (narrow slab, hanging grates over the lava falls) and Starfall Isle
+(small island, floating crystal platforms far out).
+
 ## Build & run
 
 ```sh
@@ -26,7 +43,7 @@ Requirements: a C++17 compiler and GLFW 3.3+ dev files for the Linux game, plus
 Sound is synthesized in-game: on Linux it streams to `pw-cat`, `paplay` or `aplay`
 (whichever is installed); on Windows it uses the built-in waveOut API.
 
-Optional flags: `--fullscreen`, `--demo [--stage N]` (CPU vs CPU),
+Optional flags: `--fullscreen`, `--demo [--stage N] [--chars A B]` (CPU vs CPU),
 `--scene title|mode|help|controls|online|code|select|stage|fight`, `--host`,
 `--join ADDR`, `--relay [PORT]`.
 

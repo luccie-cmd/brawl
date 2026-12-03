@@ -19,6 +19,19 @@ StageFx::Mote spawn(const StageFx& st, const Camera& cam, bool initial) {
   } else if (sd.theme == Theme::Frost) {
     p.y = initial ? frand(cam.y - hh, cam.y + hh) : cam.y - hh;
     p.vx = frand(-1.6f, -0.4f); p.vy = frand(0.8f, 2.4f); p.r = frand(1.2f, 3.6f);
+  } else if (sd.theme == Theme::Dunes) {  // wind-blown sand
+    p.y = frand(cam.y - hh, cam.y + hh);
+    if (!initial) p.x = cam.x - hw;
+    p.vx = frand(3, 7); p.vy = frand(-0.3f, 0.5f); p.r = frand(0.8f, 2.2f);
+  } else if (sd.theme == Theme::Forge) {  // rising embers mixed with falling ash
+    p.leaf = frand() < 0.45f;
+    p.y = initial ? frand(cam.y - hh, cam.y + hh) : (p.leaf ? cam.y - hh : cam.y + hh);
+    if (p.leaf) { p.vx = frand(-0.5f, 0.3f); p.vy = frand(0.5f, 1.3f); p.r = frand(1.5f, 3.5f); }
+    else { p.vx = frand(-0.6f, 0.6f); p.vy = frand(-3.2f, -1.2f); }
+  } else if (sd.theme == Theme::Astral) {  // slow drifting stardust
+    p.y = frand(cam.y - hh, cam.y + hh);
+    float a = frand() * TAU, sp = frand(0.1f, 0.5f);
+    p.vx = std::cos(a) * sp; p.vy = std::sin(a) * sp; p.r = frand(0.8f, 2.6f);
   } else {
     p.y = frand(cam.y - hh, cam.y + hh);
     p.vx = frand(-0.3f, 0.3f); p.vy = frand(-0.4f, 0.2f);
@@ -48,16 +61,27 @@ void update(StageFx& st, const Camera& cam) {
 void drawFront(const StageFx& st, const Camera& cam, const View& v, int) {
   const StageDef& sd = *st.sd;
   D::save();
-  D::additive(sd.theme != Theme::Frost);
+  D::additive(sd.theme != Theme::Frost && sd.theme != Theme::Dunes);
   for (const auto& p : st.parts) {
     float a = std::fmin(1.f, std::fmin(p.life / 30, (p.max - p.life) / 40));
     if (a <= 0) continue;
-    if (sd.theme == Theme::Keep) {
+    if (sd.theme == Theme::Keep || (sd.theme == Theme::Forge && !p.leaf)) {
       float fl = 0.6f + 0.4f * std::sin(p.ph * 3);
       D::circle(p.x, p.y, p.r, rgb255(255, 140 + p.r * 30, 60, a * fl));
       D::radial(p.x, p.y, p.r * 4, rgb255(255, 120, 40, a * 0.2f), rgb255(255, 120, 40, 0));
     } else if (sd.theme == Theme::Frost) {
       D::circle(p.x, p.y, p.r, rgb255(240, 248, 255, a * 0.85f));
+    } else if (sd.theme == Theme::Dunes) {
+      D::line(p.x, p.y, p.x - p.vx * 3, p.y - p.vy * 3, p.r, rgb255(240, 205, 150, a * 0.55f));
+    } else if (sd.theme == Theme::Forge) {
+      D::save(); D::additive(false);
+      D::circle(p.x, p.y, p.r, rgb255(90, 84, 80, a * 0.6f));
+      D::restore();
+    } else if (sd.theme == Theme::Astral) {
+      float tw = 0.5f + 0.5f * std::sin(p.ph * 3);
+      Col c = p.r > 1.8f ? rgb255(200, 160, 255) : rgb255(140, 230, 255);
+      D::circle(p.x, p.y, p.r * 0.7f, withA(c, a * tw));
+      D::radial(p.x, p.y, p.r * 4, withA(c, a * tw * 0.25f), withA(c, 0));
     } else if (p.leaf) {
       D::save(); D::additive(false);
       D::ellipse(p.x, p.y, 5, 2.2f, p.ph, rgb255(120, 170, 60, a * 0.85f));
