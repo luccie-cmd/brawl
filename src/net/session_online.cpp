@@ -29,12 +29,11 @@ Addr getAddr(const uint8_t* b) {
 }
 }  // namespace
 
-bool Session::find(Find how, const std::string& url, const std::string& code) {
-  serverUrl = url;
+bool Session::find(Find how, const std::string& code) {
   t0_ = now();
   online_ = true; how_ = how; wantCode_ = code;
   if (!sock_.open(0)) { fail("COULD NOT OPEN A UDP SOCKET"); return false; }
-  if (!ws_.open(url)) { fail("BAD SERVER ADDRESS " + url); return false; }
+  if (!ws_.open(server)) { fail("BAD SERVER ADDRESS " + server); return false; }
   for (const char* s : Stun::servers()) { Addr a; if (Net::resolve(s, 3478, a)) stunSrv_.push_back(a); }
   Stun::newTxid(stunTx_);
   stunReq_ = Stun::request(stunTx_);

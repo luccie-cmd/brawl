@@ -47,10 +47,9 @@ Main menu > **Online**:
 
 - **Quick match** pairs you with whoever is looking for a game.
 - **Create room / Join room** use a 5-character code to play a friend.
-- **Server** picks where your rooms and quick matches run, with its ping. Enter adds your
-  own server (`play.example.com` or `192.168.1.5:8791`). Codes for added servers look
-  like `HN5Y9@play.example.com`; friends paste the whole thing under Join room.
 - **Host on this network / Join by address** work without the server (LAN, VPN).
+
+In the lobby the host picks the map: up / down to the map row, then left / right.
 
 No port forwarding. Players connect through `wss://brawl.luccie.dev`, switch to a
 direct UDP connection when their networks allow it, and fall back to the server

@@ -2,7 +2,6 @@
 #pragma once
 #include <string>
 #include <vector>
-#include "../net/server_list.h"
 #include "app.h"
 
 struct TitleScreen : Screen {
@@ -87,10 +86,7 @@ struct ResultsScreen : Screen {
 struct OnlineScreen : Screen {
   int sel = 0, t = 0;
   bool editing = false;
-  std::string msg, code, newServer;
-  ServerList servers;
-  ServerProbe probe;
-  int probeIn = 0;  // frames until the selected server is measured
+  std::string msg, code;
   void enter(App& app) override;
   void update(App& app) override;
   void draw(App& app, const View& v) override;
@@ -98,6 +94,8 @@ struct OnlineScreen : Screen {
 
 struct LobbyScreen : Screen {
   int t = 0, copiedT = 0;
+  bool onMap = false;  // host: left / right picks the map instead of the champion
+  Backdrop maps[NSTAGES];
   std::vector<Fighter> mine, theirs;
   void enter(App& app) override;
   void update(App& app) override;
@@ -105,6 +103,7 @@ struct LobbyScreen : Screen {
 
  private:
   void launch(App& app);
+  void drawMaps(const Session& s, int stage, const View& v, float y, float sc);
 };
 
 struct NetFightScreen : Screen {
