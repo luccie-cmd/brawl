@@ -11,7 +11,7 @@
 struct PlayerCfg { int ch = 0; int device = -1; bool cpu = false; };
 struct MatchCfg {
   PlayerCfg players[2];
-  int stocks = 3, stage = 0, level = 1;
+  int stocks = 3, stage = 0, level = AI_MEDIUM;
 };
 
 // Match-wide simulation state; same rules as FighterState (plain 4-byte fields).

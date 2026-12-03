@@ -75,7 +75,7 @@ int main(int argc, char** argv) {
     app.cfg.players[0] = {((opt.chars[0] % NCHARS) + NCHARS) % NCHARS, -1, true};
     app.cfg.players[1] = {((opt.chars[1] % NCHARS) + NCHARS) % NCHARS, -1, true};
     app.cfg.stage = opt.stage % NSTAGES;
-    app.cfg.level = 2;
+    app.cfg.level = AI_HARD;
     app.startMatch();
   } else if (opt.host || !opt.join.empty()) {
     app.net = std::make_unique<Session>();

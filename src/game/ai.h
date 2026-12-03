@@ -1,10 +1,10 @@
-// CPU opponent with four difficulty levels. It reads the same move data as the
+// CPU opponent with five difficulty levels. It reads the same move data as the
 // game: candidate attacks are checked against where the target will be when the
 // hitbox comes out. Levels differ in reaction time, accuracy and follow-ups.
 #pragma once
 #include "fighter.h"
 
-enum AILevel { AI_EASY = 0, AI_MEDIUM = 1, AI_HARD = 2, AI_SUPER = 3, AI_LEVELS = 4 };
+enum AILevel { AI_SUPER_EASY, AI_EASY, AI_MEDIUM, AI_HARD, AI_SUPER_HARD, AI_LEVELS };
 const char* aiLevelName(int level);
 
 class AI {

@@ -49,13 +49,14 @@ void guard(Intent& in, int zone) {
 }  // namespace
 
 const char* aiLevelName(int level) {
-  static const char* N[AI_LEVELS] = {"EASY", "MEDIUM", "HARD", "SUPER HARD"};
+  static const char* N[AI_LEVELS] = {"SUPER EASY", "EASY", "MEDIUM", "HARD", "SUPER HARD"};
   return N[clampLevel(level)];
 }
 
 AI::AI(int level) {
   //                           react parry block dodge tech gb | combo punish aggro recov idle exact
-  static const Params L[AI_LEVELS] = {{30, 0.f, 0.15f, 0.05f, 0.05f, 0.1f, 0.05f, 0.15f, 0.35f, 0.6f, 0.5f, false},
+  static const Params L[AI_LEVELS] = {{45, 0.f, 0.f, 0.f, 0.f, 0.f, 0.f, 0.f, 0.15f, 0.4f, 1.f, false},
+                                      {30, 0.f, 0.15f, 0.05f, 0.05f, 0.1f, 0.05f, 0.15f, 0.35f, 0.6f, 0.5f, false},
                                       {14, 0.08f, 0.45f, 0.2f, 0.3f, 0.4f, 0.4f, 0.5f, 0.75f, 0.95f, 0.08f, false},
                                       {9, 0.25f, 0.6f, 0.4f, 0.6f, 0.65f, 0.8f, 0.9f, 0.95f, 1.f, 0.f, true},
                                       {3, 0.6f, 0.9f, 0.9f, 0.95f, 0.85f, 1.f, 1.f, 1.2f, 1.f, 0.f, true}};
