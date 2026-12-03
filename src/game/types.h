@@ -2,9 +2,9 @@
 #pragma once
 #include <cstdint>
 
-enum class St : int32_t { Normal, Attack, Dodge, Hitstun, Dead };
-enum class Weapon : int32_t { Sword, Axe, Glaive, Maul, Saber, Greatsword, Fists };
-constexpr int NWEAPONS = 7;
+enum class St : int32_t { Normal, Attack, Dodge, Hitstun, Blockstun, Stagger, Flourish, Break, Grabbing, Grabbed, Dead };
+enum class Weapon : int32_t { Sword, Axe, Glaive, Maul, Saber, Greatsword };
+constexpr int NWEAPONS = 6;
 
 // Swing shapes used by animation and hit effects.
 enum Dir { HIGH = 0, MID = 1, LOW = 2, DOWN = 3, RISE = 4, NDIRS = 5 };
@@ -15,12 +15,13 @@ enum Slot { NLIGHT, SLIGHT, DLIGHT, NAIR, SAIR, DAIR, RECOVERY, GPOUND, NSIG, SS
 
 struct Intent {
   float mx = 0, my = 0;
-  bool jump = false, light = false, heavy = false, dodge = false, toss = false;
+  bool jump = false, light = false, heavy = false, dodge = false, gb = false;
+  bool guard = false;      // held; my picks the direction
   bool downP = false;      // drop through a soft platform
   bool heavyHeld = false;  // charges a signature
 };
 
-enum class Ev { Jump, WallJump, Land, GroundBounce, Swing, Dodge, Dash, Hit, Pickup, Toss, Respawn, KO };
+enum class Ev { Jump, WallJump, Land, GroundBounce, Swing, Dodge, Dash, Hit, Block, Parry, BreakStart, Grab, Tech, Bounce, Feint, Swap, Respawn, KO };
 
 struct Fighter;
 struct EvData {

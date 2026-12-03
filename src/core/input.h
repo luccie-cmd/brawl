@@ -8,7 +8,7 @@
 struct GLFWwindow;
 
 namespace In {
-enum Btn { JUMP, LIGHT, HEAVY, DODGE, TOSS, START, CONFIRM, BACK, L, R, U, D, NB };
+enum Btn { JUMP, LIGHT, HEAVY, DODGE, GB, GUARD, START, CONFIRM, BACK, L, R, U, D, NB };
 constexpr int NDEV = 6;
 
 void init(GLFWwindow* w);   // also loads saved key bindings

@@ -8,7 +8,9 @@
 
 struct Attack {
   int32_t id = 0, slot = 0, charge = 0;
+  enum { HIT = 1, BLOCKED = 2 };
   int32_t hit = 0, gc = 0;   // gc = gravity cancelled ground move
+  int32_t chain = 0;         // combo follow-up: comes out faster than an opener
 };
 
 struct DodgeInfo {
@@ -16,7 +18,7 @@ struct DodgeInfo {
   float dx = 0, dy = 0;
 };
 
-enum { B_JUMP, B_LIGHT, B_HEAVY, B_DODGE, B_TOSS, NBUF };
+enum { B_JUMP, B_LIGHT, B_HEAVY, B_DODGE, B_BREAK, NBUF };
 
 // Everything the simulation depends on, in 4-byte fields only (no padding, no
 // pointers): rollback snapshots and the host -> client resync copy it verbatim.
@@ -24,7 +26,8 @@ struct FighterState {
   float x = 0, y = 0, vx = 0, vy = 0;
   float damage = 0, stunKb = 0;
   St state = St::Normal;
-  Weapon weapon = Weapon::Fists;
+  Weapon weapon = Weapon::Sword;
+  int32_t guard = 0, stance = MID;
   int32_t t = 0, facing = 1, onGround = 0, plat = -1;
   int32_t jumps = 0, recovered = 0, fastfall = 0, dropT = 0;
   int32_t wall = 0, wallJumps = 0;      // wall: -1 / 1 = touching one on that side
@@ -37,7 +40,7 @@ struct FighterState {
   int32_t comboHits = 0;                  // hits taken without being able to act in between
   float comboDmg = 0;
   int32_t comboUsed = 0;                  // own moves (bit per Slot) already landed in this combo
-  int32_t hits = 0, kos = 0, tosses = 0, bestCombo = 0;  // match statistics
+  int32_t hits = 0, kos = 0, blocks = 0, parries = 0, bestCombo = 0;  // match statistics
 };
 
 // Weapon pose: grip, angle (0 = forward, negative = up) and phi, a depth rotation
@@ -69,6 +72,7 @@ class Game;
 
 struct Fighter : FighterState {
   static constexpr int AIR_JUMPS = 2, MAX_WALL_JUMPS = 4, DODGE_CD = 150, MAX_CHARGE = 45;
+  static constexpr int OPENER = 8;  // extra windup that makes grounded openers readable
 
   const CharDef* def;
   int idx;
@@ -88,6 +92,8 @@ struct Fighter : FighterState {
   Rect hurtbox() const { return {x - 22, y - h(), 44, h()}; }
   bool isInvuln() const;
   const Move& move() const { return moveFor(*def, weapon, atk.slot); }
+  int startupOf(int slot, bool chained) const;
+  int startup() const { return startupOf(atk.slot, atk.chain); }
   int recoveryOf(const Move& m) const;  // dexterity shortens recovery
   bool heavyAtk() const { return atk.slot >= RECOVERY; }
   void setState(St s) { state = s; t = 0; }

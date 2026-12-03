@@ -138,7 +138,7 @@ Intent intent(int dev) {
   const Dev& s = devs[dev];
   o.mx = s.mx; o.my = s.my;
   o.jump = pressed(dev, JUMP); o.light = pressed(dev, LIGHT); o.heavy = pressed(dev, HEAVY);
-  o.dodge = pressed(dev, DODGE); o.toss = pressed(dev, TOSS); o.heavyHeld = s.held[HEAVY];
+  o.dodge = pressed(dev, DODGE); o.gb = pressed(dev, GB); o.guard = s.held[GUARD]; o.heavyHeld = s.held[HEAVY];
   o.downP = o.jump && s.my > 0.5f;
   return o;
 }

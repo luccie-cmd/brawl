@@ -1,16 +1,18 @@
 #include "actions.h"
 #include <cmath>
+#include "duel.h"
 
 namespace Actions {
 bool canCombo(const Fighter& f) {
-  if (f.state != St::Attack || !f.hasAtk || !f.atk.hit || f.atk.slot > DAIR) return false;
+  if (f.state != St::Attack || !f.hasAtk || f.atk.hit != Attack::HIT || f.atk.slot > DAIR) return false;
   const Move& m = f.move();
-  return f.t >= m.startup + m.active;
+  return f.t >= f.startup() + m.active;
 }
 
 bool startAttack(Fighter& f, bool heavy, bool gc, bool combo) {
   const Intent& in = f.inp;
   bool down = in.my > 0.5f, side = std::fabs(in.mx) > 0.3f;
+  if (f.guard) { down = f.stance == LOW; side = f.stance == MID; }  // attack from your stance
   int slot;
   if (f.onGround || gc) slot = (heavy ? NSIG : NLIGHT) + (down ? 2 : side ? 1 : 0);
   else if (!heavy) slot = down ? DAIR : side ? SAIR : NAIR;
@@ -20,12 +22,12 @@ bool startAttack(Fighter& f, bool heavy, bool gc, bool combo) {
 
   if (combo && (f.comboUsed >> slot & 1)) return false;
 
-  if (std::fabs(in.mx) > 0.1f) f.facing = in.mx > 0 ? 1 : -1;
+  if (!f.guard && std::fabs(in.mx) > 0.1f) f.facing = in.mx > 0 ? 1 : -1;
   if (slot == RECOVERY) f.recovered = 1;
   f.buf[B_LIGHT] = f.buf[B_HEAVY] = 0;
   f.atk = Attack();
-  f.atk.id = ++f.atkSeq; f.atk.slot = slot; f.atk.gc = gc && !f.onGround;
-  f.hasAtk = 1; f.dashT = 0; f.fastfall = 0;
+  f.atk.id = ++f.atkSeq; f.atk.slot = slot; f.atk.gc = gc && !f.onGround; f.atk.chain = combo;
+  f.hasAtk = 1; f.guard = 0; f.dashT = 0; f.fastfall = 0;
   f.setState(St::Attack);
   return true;
 }
@@ -34,26 +36,35 @@ void updAttack(Fighter& f) {
   const Move& m = f.move();
   Attack& a = f.atk;
   bool air = !f.onGround;
+  // Feint: drop a signature early in its windup, or turn it into a guard break.
+  if (a.slot >= NSIG && f.t < f.startup() - 5 && (f.buf[B_DODGE] || (f.buf[B_BREAK] && !air))) {
+    bool brk = !f.buf[B_DODGE];
+    f.buf[B_DODGE] = f.buf[B_BREAK] = 0;
+    f.hasAtk = 0; f.setState(St::Normal);
+    f.emit(Ev::Feint);
+    if (brk) Duel::startBreak(f);
+    return;
+  }
   // Hold heavy to charge a signature just before it comes out.
-  if (a.slot >= NSIG && f.t == m.startup - 1 && f.inp.heavyHeld && a.charge < Fighter::MAX_CHARGE) { a.charge++; f.t--; }
+  if (a.slot >= NSIG && f.t == f.startup() - 1 && f.inp.heavyHeld && a.charge < Fighter::MAX_CHARGE) { a.charge++; f.t--; }
 
-  if (f.t < m.startup && air && (a.slot == RECOVERY || a.slot == GPOUND)) { f.vx *= 0.85f; f.vy *= 0.6f; }
+  if (f.t < f.startup() && air && (a.slot == RECOVERY || a.slot == GPOUND)) { f.vx *= 0.85f; f.vy *= 0.6f; }
   if (!air) f.vx = approach(f.vx, 0, 0.9f);
   else f.vx = approach(f.vx, f.inp.mx * f.def->airSpeed() * 0.8f, 0.35f);
 
-  if (f.t == m.startup) {
+  if (f.t == f.startup()) {
     if (m.vx != 0) f.vx = f.facing * m.vx;
     if (m.vy != 0) { f.vy = m.vy; f.onGround = 0; }
     EvData e; e.heavy = f.heavyAtk(); f.emit(Ev::Swing, e);
   }
-  if (a.slot == GPOUND && air && f.t > m.startup && f.t < m.startup + m.active) f.vy = m.vy;
+  if (a.slot == GPOUND && air && f.t > f.startup() && f.t < f.startup() + m.active) f.vy = m.vy;
   // A light that landed flows into a different attack, a jump or a dodge.
   if (canCombo(f)) {
     if (f.buf[B_HEAVY] && startAttack(f, true, false, true)) return;
     if (f.buf[B_LIGHT] && startAttack(f, false, false, true)) return;
     if (f.buf[B_JUMP] || f.buf[B_DODGE]) { f.hasAtk = 0; f.setState(St::Normal); return; }
   }
-  if (f.t >= m.startup + m.active + f.recoveryOf(m)) { f.hasAtk = 0; f.setState(St::Normal); }
+  if (f.t >= f.startup() + m.active + f.recoveryOf(m)) { f.hasAtk = 0; f.setState(St::Normal); }
 }
 
 bool startDodge(Fighter& f) {

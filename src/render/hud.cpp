@@ -26,7 +26,7 @@ void panel(const Fighter& f, float x, float y, float w, float h, bool right) {
   Txt::draw(std::string(1, f.def->name[0]), ex, ey, em);
 
   Txt::simple(f.tag + "  " + f.def->name, at(100), y + 34 * S, 16 * S, f.team, al, 0.16f);
-  Txt::simple(weaponName(f.weapon), at(100), y + 54 * S, 11 * S, withA(WHITE, f.weapon == Weapon::Fists ? 0.4f : 0.8f), al, 0.14f);
+  Txt::simple(weaponName(f.weapon), at(100), y + 54 * S, 11 * S, withA(WHITE, 0.8f), al, 0.14f);
   for (int i = 0; i < f.stocks; i++) {
     float sx = at(106 + i * 18.f), sy = y + 71 * S;
     D::circle(sx, sy, 6.5f * S, rgb255(8, 6, 12));

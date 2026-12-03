@@ -1,6 +1,7 @@
 #include "combat.h"
 #include <algorithm>
 #include <cmath>
+#include "duel.h"
 #include "game.h"
 
 namespace Combat {
@@ -23,7 +24,7 @@ void check(Game& g) {
     const Fighter& o = g.fighters[1 - i];
     if (f.state != St::Attack || !f.hasAtk || f.atk.hit) continue;
     const Move& m = f.move();
-    if (f.t < m.startup || f.t >= m.startup + m.active) continue;
+    if (f.t < f.startup() || f.t >= f.startup() + m.active) continue;
     landed[i] = o.alive() && !o.isInvuln() && overlap(hitbox(f, m, f.x, f.y, f.facing), o.hurtbox());
   }
   const Move* mv[2] = {&g.fighters[0].move(), &g.fighters[1].move()};
@@ -32,7 +33,8 @@ void check(Game& g) {
     Fighter& f = g.fighters[i];
     Fighter& o = g.fighters[1 - i];
     const Move& m = *mv[i];
-    f.atk.hit = 1;
+    if (Duel::block(g, f, o)) continue;
+    f.atk.hit = Attack::HIT;
     float k = f.def->power() * (1 + f.atk.charge * 0.005f);
     // Moves that cover both sides send the target away from the attacker.
     int dir = m.x0 < -60 && (o.x - f.x) * f.facing < 0 ? -f.facing : f.facing;
@@ -64,7 +66,7 @@ void launch(Fighter& f, float kb, float angDeg, float dirX, int minStun) {
   float r = angDeg * PI / 180.f;
   f.vx = std::cos(r) * kb * dirX;
   f.vy = -std::sin(r) * kb;
-  f.onGround = 0; f.hasAtk = 0; f.fastfall = 0; f.dashT = 0;
+  f.onGround = 0; f.hasAtk = 0; f.guard = 0; f.fastfall = 0; f.dashT = 0;
   f.stun = hitstun(kb, minStun);
   f.stunKb = kb;
   f.setState(St::Hitstun);

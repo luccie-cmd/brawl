@@ -7,12 +7,11 @@
 #include "../render/fighter_render.h"
 #include "../render/hud.h"
 #include "../render/indicator.h"
-#include "../render/item_render.h"
 #include "combat.h"
+#include "duel.h"
 
 Game::Game(const MatchCfg& c) : cfg(c), sd(&STAGES[c.stage]), stage(makeStage(*sd)) {
   static const Col TEAM[2] = {hex(0xff4d5e), hex(0x3fa9ff)};
-  rng = c.seed ? c.seed : 1;
   fighters.reserve(2);
   for (int i = 0; i < 2; i++) {
     const PlayerCfg& p = cfg.players[i];
@@ -24,11 +23,6 @@ Game::Game(const MatchCfg& c) : cfg(c), sd(&STAGES[c.stage]), stage(makeStage(*s
   }
   stageFx = SR::create(*sd);
   for (Fighter& f : fighters) FR::tick(f);
-}
-
-uint32_t Game::random() {
-  rng ^= rng << 13; rng ^= rng >> 17; rng ^= rng << 5;
-  return rng >> 4;
 }
 
 Intent Game::intentFor(int i) {
@@ -63,8 +57,8 @@ void Game::step(const Intent in[2]) {
     if (slowmo % 3 != 0) { tickVisuals(false); return; }
   }
   for (Fighter& f : fighters) f.update(*this);
+  Duel::separate(fighters[0], fighters[1], stage);
   Combat::check(*this);
-  Items::update(*this);
   checkBlast();
   tickVisuals(true);
 }
@@ -95,7 +89,7 @@ void Game::ko(Fighter& f) {
   opp->kos++;
   event(Ev::KO, f, EvData());
   f.setState(St::Dead);
-  f.vx = f.vy = 0; f.hasAtk = 0; f.weapon = Weapon::Fists;
+  f.vx = f.vy = 0; f.hasAtk = 0;
   if (f.stocks <= 0 && !over) { over = 1; winner = opp->idx; slowmo = 60; }
 }
 
@@ -110,10 +104,9 @@ void Game::draw(const View& v) {
   std::stable_sort(live.begin(), live.end(), [](Fighter* a, Fighter* b) {
     return (a->state == St::Attack) < (b->state == St::Attack);
   });
-  ItemRender::draw(*this);
   for (Fighter* f : live) FR::draw(*f);
   fx.draw();
-  for (Fighter* f : live) Indicator::draw(*f);
+  for (Fighter* f : live) Indicator::draw(*f, frame);
   SR::drawFront(stageFx, cam, v, frame);
   D::resetTransform();
   SR::drawGrade(stageFx, v);

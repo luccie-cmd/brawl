@@ -52,7 +52,6 @@ void Session::sendStart() {
   Writer w;
   w.put<uint8_t>((uint8_t)startCfg.players[0].ch); w.put<uint8_t>((uint8_t)startCfg.players[1].ch);
   w.put<uint8_t>((uint8_t)startCfg.stage); w.put<uint8_t>((uint8_t)startCfg.stocks);
-  w.put<uint32_t>(startCfg.seed);
   send(Pkt::START, w);
 }
 
@@ -68,7 +67,6 @@ void Session::beginStart() {
     do startCfg.stage = (int)(rd() % NSTAGES); while (startCfg.stage == lastMap);  // never twice in a row
   }
   startCfg.stocks = mine.stocks;
-  startCfg.seed = nowMs() * 2654435761u | 1;
   startPending = true;
   startUnacked_ = true;
   sendStart();
@@ -159,7 +157,6 @@ void Session::handle(const Addr& from, const uint8_t* data, int n) {
         startCfg.players[1] = {r.get<uint8_t>() % NCHARS, -1, false};
         startCfg.stage = r.get<uint8_t>() % NSTAGES;
         startCfg.stocks = std::max(1, std::min(5, (int)r.get<uint8_t>()));
-        startCfg.seed = r.get<uint32_t>();
         if (r.ok) startPending = true;
       }
       break;

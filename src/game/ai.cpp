@@ -3,6 +3,7 @@
 #include <cmath>
 #include "actions.h"
 #include "combat.h"
+#include "duel.h"
 #include "game.h"
 
 namespace {
@@ -14,8 +15,10 @@ int stuckFor(const Fighter& o) {
   if (o.state == St::Dodge && o.t > o.dodge.i1) return o.dodge.dur - o.t;
   if (o.state == St::Attack && o.hasAtk) {
     const Move& m = o.move();
-    if (o.t >= m.startup + m.active) return m.startup + m.active + o.recoveryOf(m) - o.t;
+    if (o.t >= o.startup() + m.active) return o.startup() + m.active + o.recoveryOf(m) - o.t;
   }
+  if (o.state == St::Stagger) return o.stun - o.t;
+  if (o.state == St::Break && o.t > Duel::GB_HIT) return Duel::GB_END - o.t;
   return 0;
 }
 
@@ -38,6 +41,11 @@ void press(Intent& in, int slot, float dir) {
   if (slot == DLIGHT || slot == DAIR || slot == DSIG || slot == GPOUND) in.my = 1;
   (slot >= RECOVERY ? in.heavy : in.light) = true;
 }
+void guard(Intent& in, int zone) {
+  in.guard = true;
+  in.mx = 0;
+  in.my = zone == HIGH ? -1.f : zone == LOW ? 1.f : 0.f;
+}
 }  // namespace
 
 const char* aiLevelName(int level) {
@@ -46,11 +54,11 @@ const char* aiLevelName(int level) {
 }
 
 AI::AI(int level) {
-  //                           react dodge combo punish aggro recov idle exact
-  static const Params L[AI_LEVELS] = {{40, 0.05f, 0.05f, 0.15f, 0.35f, 0.6f, 0.5f, false},
-                                      {18, 0.3f, 0.4f, 0.5f, 0.75f, 0.95f, 0.08f, false},
-                                      {9, 0.65f, 0.8f, 0.9f, 1.2f, 1.f, 0.f, true},
-                                      {2, 1.f, 1.f, 1.f, 3.f, 1.f, 0.f, true}};
+  //                           react parry block dodge tech gb | combo punish aggro recov idle exact
+  static const Params L[AI_LEVELS] = {{30, 0.f, 0.15f, 0.05f, 0.05f, 0.1f, 0.05f, 0.15f, 0.35f, 0.6f, 0.5f, false},
+                                      {14, 0.08f, 0.45f, 0.2f, 0.3f, 0.4f, 0.4f, 0.5f, 0.75f, 0.95f, 0.08f, false},
+                                      {9, 0.25f, 0.6f, 0.4f, 0.6f, 0.65f, 0.8f, 0.9f, 0.95f, 1.f, 0.f, true},
+                                      {3, 0.6f, 0.9f, 0.9f, 0.95f, 0.85f, 1.f, 1.f, 1.2f, 1.f, 0.f, true}};
   p = L[clampLevel(level)];
 }
 
@@ -61,6 +69,19 @@ Intent AI::think(Fighter& f, Fighter* o) {
   cool--; jumpCd--;
   if (idleT > 0) idleT--;
   if (recover(f, g, in) || !o->alive()) return in;
+  if (f.state == St::Grabbed) {
+    if (techRoll < 0) techRoll = frand() < p.tech;
+    in.gb = techRoll && f.t >= std::min(12, p.react);
+    return in;
+  }
+  techRoll = -1;
+  if (f.state == St::Grabbing) { in.mx = f.x >= g.x + g.w / 2 ? 1.f : -1.f; return in; }  // toward the nearest edge
+  // Feint signatures that are about to run into the right guard.
+  if (p.exact && f.state == St::Attack && f.atk.slot >= NSIG && o->guard && o->stance == Duel::zoneOf(f.move()) &&
+      f.t == f.startup() - 8 && frand() < p.gb) {
+    (frand() < 0.6f ? in.gb : in.dodge) = true;
+    return in;
+  }
   if (Actions::canCombo(f) && o->state == St::Hitstun) {
     if (chainId != f.atk.id) { chainId = f.atk.id; chainOk = frand() < p.combo; }
     if (chainOk) attack(f, *o, stuckFor(*o), in);
@@ -73,7 +94,6 @@ Intent AI::think(Fighter& f, Fighter* o) {
   if (window > 0 && !stuck) stuckRoll = frand() < (o->state == St::Hitstun ? p.combo : p.punish);
   stuck = window > 0;
   if (stuck && stuckRoll && attack(f, *o, window, in)) return in;
-  if (seekWeapon(f, *o, in)) return in;
   neutral(f, *o, g, in);
   return in;
 }
@@ -95,34 +115,30 @@ bool AI::recover(Fighter& f, const Plat& g, Intent& in) {
   return true;
 }
 
-// Dodge on the last moment before a hitbox that would connect comes out.
+// Answer an attack that would connect: parry it, block its direction, or dodge.
 bool AI::defend(Fighter& f, Fighter& o, Intent& in) {
-  if (o.state != St::Attack || !o.hasAtk || f.state != St::Normal) return false;
-  if (seenId != o.atk.id) { seenId = o.atk.id; dodgeRoll = frand() < p.dodge; }
+  if (o.state != St::Attack || !o.hasAtk) return false;
   const Move& m = o.move();
-  int left = m.startup - o.t;
-  if (!dodgeRoll || o.t < p.react || left > 4 || left < -1 || f.dodgeCd > 0) return false;
-  Vec2 at = predict(o, std::max(0, left));
-  Rect hb = Combat::hitbox(o, m, at.x, at.y, o.facing), me = f.hurtbox();
-  if (!overlap({hb.x - 25, hb.y - 15, hb.w + 50, hb.h + 30}, me)) return false;
-  in.dodge = true;  // spot dodge keeps us close enough to punish
-  dodgeRoll = false;
-  return true;
-}
-
-bool AI::seekWeapon(Fighter& f, Fighter& o, Intent& in) {
-  if (f.weapon != Weapon::Fists) return false;
-  const Item* best = nullptr;
-  const Plat& g = f.game->stage.ground;
-  for (const Item& it : f.game->items) {
-    if ((it.kind != Item::Resting && it.kind != Item::Falling) || it.x < g.x || it.x > g.x + g.w) continue;
-    if (!best || std::fabs(it.x - f.x) < std::fabs(best->x - f.x)) best = &it;
+  int left = o.startup() - o.t;
+  bool feint = f.state == St::Attack && f.atk.slot >= NSIG && f.t < f.startup() - 6 && left < f.startup() - f.t;
+  if (f.state != St::Normal && f.state != St::Blockstun && !feint) return false;
+  if (seenId != o.atk.id) {
+    seenId = o.atk.id;
+    answer = frand() < p.parry ? PARRY : frand() < p.block ? BLOCK : frand() < p.dodge ? DODGE : NONE;
   }
-  if (!best || std::fabs(o.x - f.x) + 60 < std::fabs(best->x - f.x)) return false;
-  float dx = best->x - f.x;
-  if (std::fabs(dx) > 25) in.mx = signf(dx);
-  if (std::fabs(dx) < 50 && std::fabs(best->y - f.y + 40) < 70) in.toss = true;
-  else if (best->kind == Item::Resting && best->y < f.y - 90 && std::fabs(dx) < 160 && jumpCd <= 0) { in.jump = true; jumpCd = 24; }
+  if (answer == NONE || o.t < p.react || left < -m.active) return false;
+  Vec2 at = predict(o, std::max(0, left));
+  Rect hb = Combat::hitbox(o, m, at.x, at.y, o.facing);
+  if (!overlap({hb.x - 35, hb.y - 15, hb.w + 70, hb.h + 30}, f.hurtbox())) return false;
+  if (feint) { in.dodge = f.onGround && left > 2; return in.dodge; }  // too slow: cancel and defend
+  if (answer == DODGE || !f.onGround) {
+    if (left > 4 || left < -1 || f.dodgeCd > 0) return false;
+    in.dodge = true;  // spot dodge keeps us close enough to punish
+    answer = NONE;
+    return true;
+  }
+  guard(in, Duel::zoneOf(m));
+  if (answer == PARRY && f.guard && left >= 1 && left <= Duel::parryWindow(o) - 2) in.heavy = true;
   return true;
 }
 
@@ -136,9 +152,11 @@ bool AI::attack(Fighter& f, Fighter& o, int window, Intent& in) {
   float bestScore = 0;
   for (int i = 0; i < n; i++) {
     const Move& m = moveFor(*f.def, f.weapon, slots[i]);
-    if (window > 0 && m.startup + 1 >= window) continue;
+    int su = f.startupOf(slots[i], f.state == St::Attack);
+    if (window > 0 && su + 1 >= window) continue;
+    if (p.exact && o.guard && o.stance == Duel::zoneOf(m)) continue;  // would be blocked
     if (o.comboHits > 0 && (f.comboUsed >> slots[i] & 1)) continue;  // stale in this combo
-    Vec2 to = predict(o, m.startup + 1), me = predict(f, m.startup + 1);
+    Vec2 to = predict(o, su + 1), me = predict(f, su + 1);
     if (f.onGround) me = {f.x + f.vx * 3, f.y};
     float reach = m.vx * (m.active - 1) * 0.7f;
     Rect hb = Combat::hitbox(f, m, me.x + dir * reach, me.y, (int)dir);
@@ -147,13 +165,13 @@ bool AI::attack(Fighter& f, Fighter& o, int window, Intent& in) {
     if (!overlap(hb, hurt)) continue;
     float kb = Combat::knockback(m.base, m.growth, o.damage, o.def->weight());
     float score = m.dmg + (kb > 26 ? kb : 0) + m.stun * 0.25f + frand() * (p.exact ? 4 : 12);
-    if (window == 0) score -= m.startup * 0.7f + m.recovery * 0.25f;  // unsafe in neutral
+    if (window == 0) score -= su * 0.9f + m.recovery * 0.3f + (slots[i] >= NSIG ? 8 : 0);  // unsafe in neutral
     if (slots[i] == GPOUND && o.x < f.game->stage.ground.x) continue;
     if (best < 0 || score > bestScore) { best = slots[i]; bestScore = score; }
   }
   if (best < 0) return false;
   press(in, best, dir);
-  cool = (14 + frand() * 34) / p.aggro;
+  cool = (30 + frand() * 60) / p.aggro;
   return true;
 }
 
@@ -165,12 +183,25 @@ void AI::neutral(Fighter& f, Fighter& o, const Plat& g, Intent& in) {
   float dx = tx - f.x, adx = std::fabs(dx), dy = o.y - f.y;
   if (--spaceT <= 0) { spacing = 50 + irand(90); spaceT = 20 + irand(40); }
 
-  if (cool <= 0 && !o.isInvuln() && attack(f, o, 0, in)) return;
+  bool close = std::fabs(o.x - f.x) < 95 && std::fabs(dy) < 50 && f.onGround;
+  if (close && cool <= 0 && o.guard && frand() < p.gb) {
+    f.facing == (o.x >= f.x ? 1 : -1) ? in.gb = true : in.mx = signf(o.x - f.x);
+    if (in.gb) cool = 30;
+    return;
+  }
+  bool late = p.punish > 0.4f && o.state == St::Attack && o.t < o.startup();  // swinging now would lose the race
+  if (cool <= 0 && !late && !o.isInvuln() && attack(f, o, 0, in)) return;
   if (o.invuln > 20) { in.mx = adx < 260 ? -signf(dx) : 0.f; return; }  // wait out respawn protection
+  if (f.onGround && !f.guard && adx > 380 && frand() < 0.012f) { in.my = 1; in.gb = true; return; }  // swap weapons
   if (adx > spacing) in.mx = signf(dx);
   else if (cool > 12 && adx < spacing - 30) in.mx = -signf(dx);
   if (f.onGround && adx > 320 && p.aggro > 0.7f && f.dashT == 0 && frand() < 0.08f) in.dodge = true;
   if (dy < -110 && adx < 260 && jumpCd <= 0 && !oOff && (f.onGround || (f.vy > 0 && f.jumps > 0))) { in.jump = true; jumpCd = 24; }
   if (dy > 90 && f.plat > 0 && jumpCd <= 0) { in.downP = true; jumpCd = 30; }
-  if (f.weapon != Weapon::Fists && adx > 260 && adx < 480 && std::fabs(dy) < 40 && frand() < 0.004f * p.aggro) in.toss = true;
+  if (--guardT <= 0) { guardT = 25 + irand(40); stance = irand(3); guarding = frand() < 0.15f + p.block * 0.75f; }
+  if (guarding && f.onGround && std::fabs(o.x - f.x) < 200 && o.onGround && !in.jump && !in.dodge && !in.downP) {
+    float mx = in.mx;
+    guard(in, stance);
+    in.mx = mx;
+  }
 }

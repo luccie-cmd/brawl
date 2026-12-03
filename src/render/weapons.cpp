@@ -132,7 +132,6 @@ float len(Weapon w) {
     case Weapon::Maul: return 100.f;
     case Weapon::Saber: return 80.f;
     case Weapon::Greatsword: return 122.f;
-    case Weapon::Fists: return 16.f;
   }
   return 90.f;
 }
@@ -145,7 +144,6 @@ void draw(Weapon w, const CharDef& d, bool glint) {
     case Weapon::Maul: maul(d); break;
     case Weapon::Saber: saber(d); break;
     case Weapon::Greatsword: greatsword(d); break;
-    case Weapon::Fists: break;
   }
   if (!glint) return;
   D::save();

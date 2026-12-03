@@ -3,6 +3,7 @@
 #include <cmath>
 #include "actions.h"
 #include "combat.h"
+#include "duel.h"
 #include "game.h"
 
 namespace {
@@ -18,8 +19,8 @@ Fighter::Fighter(const CharDef* d, int i, float sx, float sy, Col tm, const std:
 // Back to a clean state, keeping only what lasts for the whole match.
 void Fighter::respawn(bool initial) {
   FighterState s;
-  s.stocks = stocks; s.atkSeq = atkSeq;
-  s.dealt = dealt; s.hits = hits; s.kos = kos; s.tosses = tosses; s.bestCombo = bestCombo;
+  s.stocks = stocks; s.atkSeq = atkSeq; s.weapon = initial ? def->weapons[0] : weapon;
+  s.dealt = dealt; s.hits = hits; s.kos = kos; s.blocks = blocks; s.parries = parries; s.bestCombo = bestCombo;
   static_cast<FighterState&>(*this) = s;
   x = initial ? spawnX : spawnX * 0.5f;
   y = initial ? spawnY : -430;
@@ -31,6 +32,12 @@ void Fighter::respawn(bool initial) {
 
 bool Fighter::isInvuln() const {
   return invuln > 0 || (state == St::Dodge && t >= dodge.i0 && t <= dodge.i1);
+}
+
+int Fighter::startupOf(int slot, bool chained) const {
+  int su = moveFor(*def, weapon, slot).startup;
+  if (chained || (slot > DLIGHT && slot < NSIG)) return su;
+  return OPENER + (slot <= DLIGHT ? 3 + su / 2 : su);  // light openers are closer in speed than follow-ups
 }
 
 int Fighter::recoveryOf(const Move& m) const {
@@ -46,7 +53,7 @@ void Fighter::feed(const Intent& in) {
   if (in.light) buf[B_LIGHT] = 8;
   if (in.heavy) buf[B_HEAVY] = 8;
   if (in.dodge) buf[B_DODGE] = 8;
-  if (in.toss) buf[B_TOSS] = 8;
+  if (in.gb) buf[B_BREAK] = 8;
 }
 
 void Fighter::update(Game& g) {
@@ -58,8 +65,21 @@ void Fighter::update(Game& g) {
     if (t >= 75 && stocks > 0) { respawn(false); emit(Ev::Respawn); }
     return;
   }
+  Fighter& opp = *g.opponentOf(this);
+  Duel::updGuard(*this, opp);
   switch (state) {
     case St::Normal: updNormal(g.stage); break;
+    case St::Break: Duel::updBreak(*this, opp); break;
+    case St::Grabbing: Duel::updGrabbing(*this, opp); break;
+    case St::Grabbed: Duel::updGrabbed(*this, opp); break;
+    case St::Blockstun:
+      if (buf[B_HEAVY] && Duel::tryParry(*this, opp)) { buf[B_HEAVY] = 0; break; }
+      [[fallthrough]];
+    case St::Stagger:
+    case St::Flourish:
+      vx *= 0.86f;
+      if (t >= stun) setState(St::Normal);
+      break;
     case St::Attack: Actions::updAttack(*this); break;
     case St::Dodge: Actions::updDodge(*this); break;
     case St::Hitstun: {
@@ -72,7 +92,7 @@ void Fighter::update(Game& g) {
     }
     default: break;
   }
-  physics(g.stage);
+  if (state != St::Grabbed) physics(g.stage);
   for (int32_t& b : buf) if (b > 0) b--;
 }
 
@@ -97,17 +117,17 @@ void Fighter::tryJump() {
 }
 
 void Fighter::updNormal(const Stage& s) {
-  if (std::fabs(inp.mx) > 0.3f) facing = inp.mx > 0 ? 1 : -1;
+  if (!guard && std::fabs(inp.mx) > 0.3f) facing = inp.mx > 0 ? 1 : -1;
   if (onGround) {
     if (dashT > 0) {
       dashT--;
       vx = dashDir * def->speed() * 1.75f;
       if (inp.mx * dashDir < -0.3f) dashT = 0;
     } else {
-      float target = inp.mx * def->speed();
+      float target = inp.mx * def->speed() * (guard ? 0.45f : 1.f);
       vx = approach(vx, target, std::fabs(target) > std::fabs(vx) ? 1.5f : 1.8f);
     }
-    if (inp.downP && plat >= 0 && s.plats[plat].soft) {
+    if (!guard && inp.downP && plat >= 0 && s.plats[plat].soft) {
       dropT = 14; onGround = 0; y += 2; buf[B_JUMP] = 0;
     }
   } else {
@@ -117,14 +137,12 @@ void Fighter::updNormal(const Stage& s) {
     else vx = approach(vx, inp.mx * top, 0.6f);
     if (inp.my > 0.7f && vy > -2) fastfall = 1;
   }
-  tryJump();
-  if (buf[B_TOSS] && Items::pickOrToss(*game, *this)) { buf[B_TOSS] = 0; return; }
+  if (!guard) tryJump();
+  if (buf[B_BREAK] && Duel::startBreakOrSwap(*this)) { buf[B_BREAK] = 0; return; }
   if (buf[B_DODGE] && Actions::startDodge(*this)) { buf[B_DODGE] = 0; return; }
+  if (buf[B_HEAVY] && Duel::tryParry(*this, *game->opponentOf(this))) { buf[B_HEAVY] = 0; return; }
   if (buf[B_HEAVY] && Actions::startAttack(*this, true, false)) return;
-  if (buf[B_LIGHT]) {
-    if (weapon == Weapon::Fists && Items::pickUp(*game, *this)) { buf[B_LIGHT] = 0; return; }
-    Actions::startAttack(*this, false, false);
-  }
+  if (buf[B_LIGHT]) Actions::startAttack(*this, false, false);
 }
 
 void Fighter::physics(const Stage& s) {
@@ -133,7 +151,7 @@ void Fighter::physics(const Stage& s) {
   bool wasGround = onGround;
   if (!onGround) {
     bool hover = (st == St::Dodge && dodge.air && t < 16) ||
-                 (st == St::Attack && atk.gc && t < move().startup + move().active);
+                 (st == St::Attack && atk.gc && t < startup() + move().active);
     if (hover) { if (st == St::Attack) vy = 0; }
     else vy += st == St::Hitstun ? GRAV * 0.55f : GRAV;
     if (fastfall && st == St::Normal) vy = std::max(vy, FAST_FALL);
@@ -178,6 +196,6 @@ void Fighter::land(St st) {
     emit(Ev::GroundBounce);
     return;
   }
-  if (st == St::Attack && atk.slot == GPOUND) t = std::max(t, move().startup + move().active);
+  if (st == St::Attack && atk.slot == GPOUND) t = std::max(t, startup() + move().active);
   if (vy > 3) { EvData e; e.v = vy; emit(Ev::Land, e); }
 }

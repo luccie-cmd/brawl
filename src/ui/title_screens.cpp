@@ -25,7 +25,7 @@ void TitleScreen::draw(App& app, const View& v) {
   UI::backdrop(app, v, 0);
   float s = scaleOf(v), cx = v.x + v.w / 2;
   UI::title("IRONVOW", cx, v.y + v.h * 0.36f, 190 * s, 14 * s);
-  UI::text("A PLATFORM BRAWLER", cx, v.y + v.h * 0.36f + 120 * s, 26 * s, hex(0xe9d7b4), CENTER, 0.12f);
+  UI::text("DUEL.  PARRY.  RING OUT.", cx, v.y + v.h * 0.36f + 120 * s, 26 * s, hex(0xe9d7b4), CENTER, 0.12f);
   float a = 0.45f + 0.55f * std::fabs(std::sin(t * 0.05f));
   UI::text("PRESS A / ENTER", cx, v.y + v.h * 0.7f, 30 * s, rgb255(255, 240, 210, a), CENTER, 0.14f);
   int pads = In::padCount();
@@ -42,7 +42,7 @@ std::vector<ModeScreen::Item> ModeScreen::items(App& app) {
       {"ONLINE", "QUICK MATCH OR PLAY A FRIEND WITH A ROOM CODE"},
       {"STOCKS: " + std::to_string(app.cfg.stocks), "< > TO CHANGE"},
       {"CONTROLS", "REBIND KEYBOARD AND CONTROLLER"},
-      {"HOW TO PLAY", "MOVES, WEAPONS AND RECOVERIES"},
+      {"HOW TO PLAY", "GUARD, PARRY, COMBO"},
       {"QUIT", "RETURN TO DESKTOP"},
   };
 }
@@ -83,19 +83,19 @@ Rows rowsFor(int prof) {
   bool pad = prof == Bind::PAD;
   return {{pad ? "STICK / D-PAD" : n(In::L) + "  " + n(In::R), "MOVE"},
           {n(In::JUMP), "JUMP (DOWN + JUMP: DROP)"}, {n(In::LIGHT), "LIGHT ATTACK"},
-          {n(In::HEAVY), "SIGNATURE / RECOVERY"}, {n(In::DODGE), "DODGE / DASH"},
-          {n(In::TOSS), "PICK UP / THROW"}, {pad ? "DOWN" : n(In::D), "FAST FALL"},
+          {n(In::HEAVY), "SIGNATURE / PARRY"}, {n(In::DODGE), "DODGE / DASH / FEINT"},
+          {n(In::GB), "GUARD BREAK (DOWN: SWAP WEAPON)"}, {n(In::GUARD), "GUARD (HOLD) + UP / DOWN"}, {pad ? "DOWN" : n(In::D), "FAST FALL"},
           {pad ? n(In::START) : "ESC", "PAUSE"}};
 }
 const char* RULES[] = {
-    "Knock your rival off the screen. The redder their portrait, the further they fly.",
-    "Grab falling weapons. Each champion masters two. Throw one to interrupt, then grab another.",
-    "Hold a direction while attacking: neutral, side and down are all different moves.",
-    "In the air, heavy is a recovery that carries you up, and down + heavy is a ground pound.",
-    "Combos: when a light attack lands, go straight into a different attack, a jump or a dodge.",
-    "You have two air jumps. Touch a wall and jump off it to get them back.",
-    "Spot dodge in the air, then attack: a gravity cancel uses your ground moves mid-air.",
-    "Hold heavy to charge a signature. Dodges need time to recharge, so bait them out.",
+    "Damage sends your rival flying. Knock them off the screen to take a stock.",
+    "Attacks come from high, middle or low. The arcs above a fighter show which.",
+    "Hold guard and match that direction to block: up for high, down for low.",
+    "Parry: while guarding the right way, press heavy just before the hit lands.",
+    "Guard break beats a guard. Press it yourself when grabbed to counter.",
+    "Feint a signature with dodge, or turn it into a guard break.",
+    "When a light attack lands, combo into a different attack, a jump or a dodge.",
+    "In the air, heavy carries you up and down + heavy is a ground pound.",
 };
 }  // namespace
 

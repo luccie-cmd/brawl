@@ -15,7 +15,9 @@ class AI {
  private:
   struct Params {
     int react;       // frames before an attack is noticed
-    float dodge;     // chance to dodge an attack that would hit
+    float parry, block, dodge;  // chance to answer an attack each way (tried in this order)
+    float tech;      // chance to counter a guard break
+    float gb;        // chance to break a guard instead of attacking into it
     float combo;     // chance to follow up on a hit
     float punish;    // chance to hit someone stuck in recovery
     float aggro;     // attack frequency
@@ -26,12 +28,12 @@ class AI {
   Params p;
   float cool = 40;
   int jumpCd = 0, idleT = 0, recoverRoll = -1, seenId = -1, spacing = 0, spaceT = 0;
-  int chainId = -1;
-  bool chainOk = false, dodgeRoll = false, stuck = false, stuckRoll = false;
+  enum Answer { NONE, PARRY, BLOCK, DODGE } answer = NONE;
+  int chainId = -1, techRoll = -1, guardT = 0, stance = MID;
+  bool chainOk = false, guarding = false, stuck = false, stuckRoll = false;
 
   bool recover(Fighter& f, const Plat& g, Intent& in);
   bool defend(Fighter& f, Fighter& o, Intent& in);
-  bool seekWeapon(Fighter& f, Fighter& o, Intent& in);
   bool attack(Fighter& f, Fighter& o, int window, Intent& in);
   void neutral(Fighter& f, Fighter& o, const Plat& g, Intent& in);
 };

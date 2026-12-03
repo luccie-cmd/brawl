@@ -148,6 +148,13 @@ void hit(float p) {
   if (p > 14) noise(0.4f, 300, 0.5f, v * 0.5f, LP, 60);
 }
 void pickup() { tone(740, 0.08f, 0.18f, TRI); tone(1480, 0.2f, 0.16f, TRI, 0, 0.05f); noise(0.08f, 5000, 1.5f, 0.15f, HP); }
+void clang(bool heavy) {
+  const float fr[4] = {523, 1397, 2217, 3100};
+  for (int i = 0; i < 4; i++) tone(fr[i] * (heavy ? 0.8f : 1), 0.35f - i * 0.05f, 0.1f, i % 2 ? SQUARE : TRI);
+  noise(0.1f, 5000, 1.5f, 0.3f, HP);
+}
+void parry() { clang(true); tone(1568, 0.9f, 0.22f); tone(2349, 0.7f, 0.12f, SINE, 0, 0.03f); }
+void gb() { noise(0.15f, 250, 1, 0.5f, LP, 80); tone(90, 0.2f, 0.4f, SQUARE, 50); }
 void ko() { tone(70, 1.1f, 0.7f, SINE, 28); noise(1.0f, 800, 0.4f, 0.6f, LP, 60); tone(220, 0.6f, 0.15f, SAW, 55); }
 void count(bool final) {
   tone(final ? 880 : 440, final ? 0.5f : 0.15f, 0.22f, SQUARE);

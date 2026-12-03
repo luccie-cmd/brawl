@@ -18,9 +18,7 @@ uint32_t hashSnap(const GameSnap& s) {  // FNV-1a
 bool validSnap(const GameSnap& s) {
   auto in = [](int v, int lo, int hi) { return v >= lo && v < hi; };
   if (!in(s.g.winner, -1, 2)) return false;
-  for (const Item& it : s.g.items)
-    if (!in(it.kind, 0, 4) || !in(it.which, 0, 2) || !in(it.owner, 0, 2)) return false;
   for (const FighterState& f : s.f)
-    if (!in(f.atk.slot, 0, NSLOTS) || !in((int)f.weapon, 0, NWEAPONS) || !in((int)f.state, 0, 5) || !in(f.plat, -1, 4)) return false;
+    if (!in(f.atk.slot, 0, NSLOTS) || !in((int)f.weapon, 0, NWEAPONS) || !in((int)f.state, 0, (int)St::Dead + 1) || !in(f.plat, -1, 4)) return false;
   return true;
 }

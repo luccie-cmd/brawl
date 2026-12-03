@@ -8,11 +8,11 @@ const CharDef CHARS[NCHARS] = {
     {ISOLDE, "ISOLDE", "Glaive of the Tide", "Juggles from a safe distance.",
      {Weapon::Glaive, Weapon::Saber}, 4, 7, 4, 7, 96, 0.88f, 0xd9e2e8, 0x4d6470, 0x5fd3c2, 0x1b6f74, 0xa6fff1},
     {KORVAN, "KORVAN", "The Iron Bastion", "Fortress that hits like one.",
-     {Weapon::Maul, Weapon::Sword}, 7, 3, 9, 3, 112, 1.35f, 0x8a8f96, 0x2c2f35, 0xb8863b, 0x3c4a2a, 0xffd36a},
+     {Weapon::Maul, Weapon::Sword}, 7, 5, 8, 4, 112, 1.35f, 0x8a8f96, 0x2c2f35, 0xb8863b, 0x3c4a2a, 0xffd36a},
     {SABLE, "SABLE", "Night Raven", "Fastest feet in the arena.",
-     {Weapon::Saber, Weapon::Axe}, 5, 6, 3, 8, 94, 0.82f, 0x3a3446, 0x16131c, 0xc23b5a, 0x2a1636, 0xff4d7a},
+     {Weapon::Saber, Weapon::Axe}, 5, 5, 3, 8, 94, 0.82f, 0x3a3446, 0x16131c, 0xc23b5a, 0x2a1636, 0xff4d7a},
     {EIRA, "EIRA", "Stormbound Blade", "Wide arcs, ground and air.",
-     {Weapon::Greatsword, Weapon::Glaive}, 6, 6, 5, 5, 104, 1.08f, 0xc9ccd6, 0x3a3f55, 0x8fb6ff, 0x4b2f7a, 0xd8b8ff},
+     {Weapon::Greatsword, Weapon::Glaive}, 6, 6, 6, 6, 104, 1.08f, 0xc9ccd6, 0x3a3f55, 0x8fb6ff, 0x4b2f7a, 0xd8b8ff},
 };
 
 const StageDef STAGES[NSTAGES] = {

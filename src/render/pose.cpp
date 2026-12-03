@@ -8,6 +8,11 @@ WPose mixW(const WPose& a, const WPose& b, float t) {
 }
 WPose relax(float h) { return {14, -h * 0.5f, 0.95f, 0}; }
 WPose ready(float h) { return {20, -h * 0.63f, -0.32f, 0}; }
+WPose guardKey(int dir, float h) {
+  if (dir == HIGH) return {8, -h * 0.84f, -1.3f, 0};
+  if (dir == LOW) return {16, -h * 0.47f, 0.6f, 0};
+  return ready(h);
+}
 // B = windup peak, C = end of the active swing.
 WPose keyB(int dir, float h) {
   switch (dir) {
@@ -33,25 +38,21 @@ WPose attackPose(Fighter& f, const WPose& base, Pose& P) {
   float h = f.h();
   int t = f.t, rec = f.recoveryOf(m);
   WPose B = keyB(m.pose, h), C = keyC(m.pose, h);
-  if (f.weapon == Weapon::Fists) {  // straight punches and kicks instead of swings
-    B.phi = C.phi = 0;
-    if (m.pose == MID) { B.gx = 2; C.gx = h * 0.42f; }
-  }
   bool sig = f.atk.slot >= NSIG;
   if (sig) B.gx -= 6;
-  if (t < m.startup) {
-    float k = easeOut((float)t / m.startup);
+  if (t < f.startup()) {
+    float k = easeOut((float)t / f.startup());
     P.lean = -0.14f * k * (sig ? 1.6f : 1.f);
     if (f.atk.charge) P.lean += std::sin(f.anim.t * 1.4f) * 0.03f;
     return mixW(f.anim.hasAtkFrom ? f.anim.atkFrom : base, B, k);
   }
   int swing = std::min(m.active, 8);
-  if (t < m.startup + m.active) {
+  if (t < f.startup() + m.active) {
     P.lean = 0.2f;
-    if (f.atk.slot == NAIR) P.rot = TAU * 0.5f * (t - m.startup) / m.active - 0.6f;
-    return mixW(B, C, easeOut(std::fmin(1.f, (float)(t - m.startup + 1) / swing)));
+    if (f.atk.slot == NAIR) P.rot = TAU * 0.5f * (t - f.startup()) / m.active - 0.6f;
+    return mixW(B, C, easeOut(std::fmin(1.f, (float)(t - f.startup() + 1) / swing)));
   }
-  float k = std::fmin(1.f, (float)(t - m.startup - m.active) / rec);
+  float k = std::fmin(1.f, (float)(t - f.startup() - m.active) / rec);
   P.lean = 0.2f * (1 - k);
   return mixW(C, base, easeInOut(k));
 }
@@ -69,7 +70,7 @@ void feet(Fighter& f, Pose& P) {
     bool up = f.vy < 0;
     return setFeet(P, -12, up ? -18.f : -8.f, 14, up ? -28.f : -14.f);
   }
-  if (st == St::Attack && f.hasAtk && f.t >= f.move().startup) return setFeet(P, -24, 0, 26, 0);
+  if (st == St::Attack && f.hasAtk && f.t >= f.startup()) return setFeet(P, -24, 0, 26, 0);
   if (std::fabs(f.vx) > 0.6f && st == St::Normal) {
     float s = clampf(std::fabs(f.vx) / f.def->speed(), 0.25f, 1), amp = 24.f;
     P.hipY -= std::fabs(std::cos(run)) * 3 * s;
@@ -89,7 +90,7 @@ Pose compute(Fighter& f) {
   int t = f.t;
   Pose P;
   P.hipY = -h * 0.48f;
-  WPose base = mixW(relax(h), ready(h), 0.8f);
+  WPose base = f.guard || st == St::Blockstun ? guardKey(f.stance, h) : mixW(relax(h), ready(h), 0.8f);
   WPose w = base;
   float smooth = 0.3f;
 
@@ -99,6 +100,12 @@ Pose compute(Fighter& f) {
     if (f.stunKb > 13) P.rot = A.spin;
   } else if (st == St::Normal && f.wall && f.inp.mx * f.wall > 0.3f) {
     P.lean = -0.15f; w = {16, -h * 0.5f, 1.2f, 0};
+  } else if (st == St::Stagger || st == St::Grabbed) {
+    P.lean = -0.32f; w = {6, -h * 0.42f, 1.25f, 0};
+  } else if (st == St::Flourish) {
+    P.lean = 0.12f; w = {24, -h * 0.82f, -0.9f, 0}; smooth = 0.6f;
+  } else if (st == St::Break || st == St::Grabbing) {
+    P.lean = 0.3f; w = {h * 0.34f, -h * 0.6f, -1.5f, 0};
   } else if (st == St::Dodge) {
     const DodgeInfo& d = f.dodge;
     float k = (float)t / d.dur;

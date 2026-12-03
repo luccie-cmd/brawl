@@ -13,7 +13,6 @@ void App::go(ScreenId s) {
 }
 
 void App::startMatch() {
-  cfg.seed = 1 + (uint32_t)irand(1 << 30);
   game = std::make_unique<Game>(cfg);
   go(ScreenId::Fight);
 }
@@ -145,13 +144,13 @@ void ResultsScreen::draw(App& app, const View& v) {
     const Fighter& f = g.fighters[i];
     UI::text(f.tag + " " + f.def->name, tx + (i ? 1 : -1) * tw * 0.25f, ty + 34 * s, 18 * s, f.team, CENTER, 0.15f);
   }
-  const char* rows[5] = {"KOS", "DAMAGE DEALT", "HITS LANDED", "BEST COMBO", "WEAPONS THROWN"};
+  const char* rows[5] = {"KOS", "DAMAGE DEALT", "PARRIES", "BLOCKS", "BEST COMBO"};
   for (int r = 0; r < 5; r++) {
     float y = ty + 76 * s + r * 40 * s;
     UI::text(rows[r], tx, y, 14 * s, withA(WHITE, 0.55f), CENTER, 0.13f);
     for (size_t i = 0; i < g.fighters.size(); i++) {
       const Fighter& st = g.fighters[i];
-      int val = r == 0 ? st.kos : r == 1 ? (int)std::lround(st.dealt) : r == 2 ? st.hits : r == 3 ? st.bestCombo : st.tosses;
+      int val = r == 0 ? st.kos : r == 1 ? (int)std::lround(st.dealt) : r == 2 ? st.parries : r == 3 ? st.blocks : st.bestCombo;
       UI::text(std::to_string(val), tx + (i ? 1 : -1) * tw * 0.25f, y, 22 * s, WHITE, CENTER, 0.15f);
     }
   }

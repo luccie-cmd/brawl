@@ -62,14 +62,14 @@ void tick(Fighter& f) {
   const Attack& a = f.atk;
   bool attacking = f.state == St::Attack && f.hasAtk;
   const Move& m = f.move();
-  A.glint = attacking && a.slot >= NSIG && f.t < m.startup && f.weapon != Weapon::Fists;
+  A.glint = attacking && a.slot >= NSIG && f.t < f.startup() && f.startup() - f.t <= 13;
   Pose P = PoseSys::compute(f);
   A.pose = P; A.hasPose = true;
 
   auto& tr = A.trail;
   for (TrailPt& e : tr) e.age++;
   while (!tr.empty() && tr.front().age > 6) tr.erase(tr.begin());
-  if (attacking && f.t >= m.startup - 2 && f.t < m.startup + std::min(m.active, 12) + 2) {
+  if (attacking && f.t >= f.startup() - 2 && f.t < f.startup() + std::min(m.active, 12) + 2) {
     float L = Weapons::len(f.weapon);
     Vec2 tip = PoseSys::weaponPoint(f, P, L), base = PoseSys::weaponPoint(f, P, L * 0.3f);
     tr.push_back({tip.x, tip.y, base.x, base.y, 0, f.heavyAtk()});
@@ -104,9 +104,7 @@ void draw(const Fighter& f) {
   if (std::fabs(cphi) < 0.08f) cphi = cphi < 0 ? -0.08f : 0.08f;
   float wdx = std::cos(w.ang) * cphi, wdy = std::sin(w.ang) * cphi;
   float shY = -h * 0.76f;
-  bool fists = f.weapon == Weapon::Fists;
   Vec2 hf(w.gx, w.gy), hb(w.gx - wdx * 11, w.gy - wdy * 11);
-  if (fists) hb = {h * 0.1f, -h * 0.62f};  // back hand stays up
   IK armB = ik(-3, shY, hb.x, hb.y, AL, AL, -1);
   IK armF = ik(3, shY, hf.x, hf.y, AL, AL, -1);
   bool behind = cphi < 0;

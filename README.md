@@ -1,20 +1,20 @@
 # Ironvow
 
-A 1v1 platform fighter: grab weapons, build up damage, and knock your rival off
-the screen. Local, against the CPU, or online with a room code.
+A 1v1 duelling platform fighter: read your rival's attacks, guard, parry and break
+their guard, then knock them off the screen. Local, against the CPU, or online with a room code.
 
 ## Champions
 
-Stats always add up to 22. Every champion has unique signatures for both weapons.
+Every champion carries two weapons and has unique signatures for both.
 
 | Name | Weapons | STR | DEX | DEF | SPD |
 |---|---|---|---|---|---|
 | Aldric, The Oathsworn | Sword, Greatsword | 5 | 6 | 5 | 6 |
 | Hroka, Ashborn Reaver | Axe, Maul | 8 | 5 | 5 | 4 |
 | Isolde, Glaive of the Tide | Glaive, Saber | 4 | 7 | 4 | 7 |
-| Korvan, The Iron Bastion | Maul, Sword | 7 | 3 | 9 | 3 |
-| Sable, Night Raven | Saber, Axe | 5 | 6 | 3 | 8 |
-| Eira, Stormbound Blade | Greatsword, Glaive | 6 | 6 | 5 | 5 |
+| Korvan, The Iron Bastion | Maul, Sword | 7 | 5 | 8 | 4 |
+| Sable, Night Raven | Saber, Axe | 5 | 5 | 3 | 8 |
+| Eira, Stormbound Blade | Greatsword, Glaive | 6 | 6 | 6 | 6 |
 
 ## Battlefields
 
@@ -69,12 +69,25 @@ locally: `ironvow-server 8791`, then start the games with `--server ws://127.0.0
 | Move / aim | Left stick / D-pad | W A S D | Arrows |
 | Jump | A | Space | Num 0 |
 | Light attack | X | J | Num 1 |
-| Signature / recovery | Y | K | Num 2 |
-| Dodge / dash | LT / RT | L | Num 3 |
-| Pick up / throw | B / RB | H / I | Num 5 |
+| Signature / recovery / parry | Y | K | Num 2 |
+| Dodge / dash / feint | B | L | Num 3 |
+| Guard (hold) | LB / LT | Left Shift | Right Shift / Num 4 |
+| Guard break (with down: swap weapon) | RB / RT | I / H | Num 5 |
 | Pause | Start | Esc | Num + |
 
 Rebind everything in **Main menu > Controls**.
+
+### Duelling
+
+- Attacks come from **high, middle or low**. The marker above a fighter shows which:
+  red for a light, orange for a signature, flashing when it can be parried.
+- **Block:** hold guard and match the direction (up for high, down for low).
+- **Parry:** while guarding the right way, press heavy just before the hit lands.
+- **Guard break:** grabs a guarding rival; then hold a direction to throw them. When
+  grabbed, press guard break to counter. Attacks beat guard breaks.
+- **Feint:** cancel a signature's windup with dodge, or into a guard break.
+
+### Movement and combos
 
 - Neutral, side and down are different attacks, on the ground and in the air.
 - Heavy in the air is a recovery; down + heavy is a ground pound.
@@ -89,7 +102,7 @@ Rebind everything in **Main menu > Controls**.
 ```
 src/core    math, colors, input, audio synth
 src/gfx     batched 2D GL renderer, stroke font
-src/game    fighters, moves, weapon drops, combat rules, AI, match logic
+src/game    fighters, moves, duelling and combat rules, AI, match logic
 src/net     sessions, rollback, WebSocket client
 src/server  matchmaking + relay server
 src/render  camera, effects, animation, fighter + stage art, HUD
