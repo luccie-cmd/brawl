@@ -15,6 +15,8 @@ Every champion carries two weapons and has unique vow strikes for both.
 | Korvan, The Iron Bastion | Maul, Sword | 7 | 5 | 8 | 4 |
 | Sable, Night Raven | Saber, Axe | 5 | 5 | 3 | 8 |
 | Eira, Stormbound Blade | Greatsword, Glaive | 6 | 6 | 6 | 6 |
+| Okaru, The Sun-Maned King | Maul, Glaive | 7 | 5 | 6 | 4 |
+| Vespera, The Gilded Dawn | Sword, Glaive | 5 | 6 | 4 | 7 |
 
 ## Battlefields
 

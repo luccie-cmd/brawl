@@ -109,6 +109,55 @@ void eira(const Fighter& f, float hx, float hy, float r) {
   glowSlit(hx + r * 0.05f, hy - r * 0.15f, hx + r, hy - r * 0.15f, visor);
   glowSlit(hx + r * 0.55f, hy - r * 0.15f, hx + r * 0.55f, hy + r * 0.6f, visor, 1.6f);
 }
+
+// Lion-maned helm: a ring of mane tufts, a three-point sun crown and twin eyes.
+void okaru(const Fighter& f, float hx, float hy, float r) {
+  Col trim = hex(f.def->trim), visor = hex(f.def->visor), mane = hex(0xc0702a);
+  float sway = std::sin(f.anim.t * 0.08f) * 0.06f;
+  for (int i = 0; i < 12; i++) {  // around the back of the head, from the jaw to the brow
+    float a = PI * 0.5f + i * (PI * 1.3f / 11) + sway, c = std::cos(a), s = std::sin(a);
+    float len = (i % 2 ? 2.2f : 2.6f) * r;
+    Path tuft;
+    tuft.move(hx + c * r * 0.6f - s * r * 0.6f, hy + s * r * 0.6f + c * r * 0.6f)
+        .quad(hx + c * len * 0.8f - s * r * 0.3f, hy + s * len * 0.8f + c * r * 0.3f, hx + c * len, hy + s * len)
+        .line(hx + c * r * 0.6f + s * r * 0.6f, hy + s * r * 0.6f - c * r * 0.6f);
+    shape(tuft, Paint(i % 2 ? shade(mane, -0.25f) : mane));
+  }
+  Path helm = D::roundRectPath(hx - r, hy - r * 1.05f, r * 2.05f, r * 2.1f, r * 0.6f);
+  shape(helm, helmFill(f, r, hy));
+  Path crown;
+  crown.move(hx - r * 0.85f, hy - r * 0.95f).line(hx - r * 0.75f, hy - r * 1.75f).line(hx - r * 0.3f, hy - r * 1.25f)
+      .line(hx + r * 0.1f, hy - r * 1.95f).line(hx + r * 0.5f, hy - r * 1.25f).line(hx + r * 0.95f, hy - r * 1.75f)
+      .line(hx + r * 1.0f, hy - r * 0.95f);
+  shape(crown, Paint::linear({0, hy - r * 1.9f}, {0, hy - r}, shade(trim, 0.3f), shade(trim, -0.25f)));
+  D::circle(hx + r * 0.1f, hy - r * 1.3f, r * 0.13f, visor);
+  D::line(hx + r * 0.55f, hy + r * 0.25f, hx + r * 0.55f, hy + r * 0.85f, 1.6f, withA(BLACK, 0.4f), false);
+  glowSlit(hx + r * 0.12f, hy - r * 0.1f, hx + r * 0.42f, hy - r * 0.1f, visor);
+  glowSlit(hx + r * 0.65f, hy - r * 0.1f, hx + r * 0.95f, hy - r * 0.1f, visor);
+}
+
+// Rounded gold helm before a slowly turning halo of sun rays.
+void vespera(const Fighter& f, float hx, float hy, float r) {
+  Col trim = hex(f.def->trim), visor = hex(f.def->visor);
+  float spin = f.anim.t * 0.01f, cx = hx - r * 0.35f, cy = hy - r * 0.35f;
+  D::save(); D::additive(true);
+  D::radial(cx, cy, r * 2.4f, withA(trim, 0.35f), withA(trim, 0));
+  D::restore();
+  for (int i = 0; i < 12; i++) {
+    float a = spin + i * TAU / 12, c = std::cos(a), s = std::sin(a), len = (i % 2 ? 1.75f : 2.25f) * r;
+    Path ray;
+    ray.move(cx + c * r * 0.9f - s * r * 0.18f, cy + s * r * 0.9f + c * r * 0.18f).line(cx + c * len, cy + s * len)
+        .line(cx + c * r * 0.9f + s * r * 0.18f, cy + s * r * 0.9f - c * r * 0.18f);
+    shape(ray, Paint(i % 2 ? shade(trim, -0.15f) : trim), 1.2f);
+  }
+  Path helm;
+  helm.arc(hx, hy - r * 0.05f, r * 1.02f, PI, TAU, 14).line(hx + r * 1.02f, hy + r * 0.6f)
+      .quad(hx + r * 0.9f, hy + r * 1.05f, hx + r * 0.3f, hy + r).line(hx - r * 1.02f, hy + r * 0.95f);
+  shape(helm, helmFill(f, r, hy));
+  D::line(hx - r * 0.9f, hy - r * 0.5f, hx + r * 0.95f, hy - r * 0.5f, 2, trim, false);
+  D::circle(hx + r * 0.55f, hy - r * 0.62f, r * 0.14f, visor);
+  glowSlit(hx + r * 0.05f, hy - r * 0.12f, hx + r * 0.98f, hy - r * 0.12f, visor);
+}
 }  // namespace
 
 namespace Parts {
@@ -121,6 +170,8 @@ void drawHead(const Fighter& f, float hx, float hy) {
     case KORVAN: korvan(f, hx, hy, r); break;
     case SABLE: sable(f, hx, hy, r); break;
     case EIRA: eira(f, hx, hy, r); break;
+    case OKARU: okaru(f, hx, hy, r); break;
+    case VESPERA: vespera(f, hx, hy, r); break;
   }
 }
 }  // namespace Parts

@@ -3,7 +3,7 @@
 #include <cstdint>
 #include "types.h"
 
-enum CharId { ALDRIC = 0, HROKA = 1, ISOLDE = 2, KORVAN = 3, SABLE = 4, EIRA = 5 };
+enum CharId { ALDRIC = 0, HROKA = 1, ISOLDE = 2, KORVAN = 3, SABLE = 4, EIRA = 5, OKARU = 6, VESPERA = 7 };
 
 struct Move {
   int startup, active, recovery;
@@ -49,7 +49,7 @@ struct StageDef {
   uint32_t stone, top, rock, grade;
 };
 
-constexpr int NCHARS = 6;
+constexpr int NCHARS = 8;
 constexpr int NSTAGES = 6;
 extern const CharDef CHARS[NCHARS];
 extern const StageDef STAGES[NSTAGES];

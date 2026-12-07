@@ -13,6 +13,10 @@ const CharDef CHARS[NCHARS] = {
      {Weapon::Saber, Weapon::Axe}, 5, 5, 3, 8, 94, 0.82f, 0x3a3446, 0x16131c, 0xc23b5a, 0x2a1636, 0xff4d7a},
     {EIRA, "EIRA", "Stormbound Blade", "Wide arcs, ground and air.",
      {Weapon::Greatsword, Weapon::Glaive}, 6, 6, 6, 6, 104, 1.08f, 0xc9ccd6, 0x3a3f55, 0x8fb6ff, 0x4b2f7a, 0xd8b8ff},
+    {OKARU, "OKARU", "The Sun-Maned King", "Crushing king, heavy reach.",
+     {Weapon::Maul, Weapon::Glaive}, 7, 5, 6, 4, 110, 1.28f, 0xb08a4a, 0x3a2a18, 0xf2c14e, 0x7a2e12, 0xffd27a},
+    {VESPERA, "VESPERA", "The Gilded Dawn", "Darting blade of the dawn.",
+     {Weapon::Sword, Weapon::Glaive}, 5, 6, 4, 7, 98, 0.9f, 0xe6d7a8, 0x5a4a2a, 0xffe08a, 0xe9e4d6, 0xfff4c2},
 };
 
 const StageDef STAGES[NSTAGES] = {

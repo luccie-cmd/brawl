@@ -151,9 +151,11 @@ void SelectScreen::draw(App& app, const View& v) {
   UI::backdrop(app, v, 0);
   float s = std::fmin(v.w / 1600.f, v.h / 900.f), cx = v.x + v.w / 2;
   UI::title("CHOOSE YOUR CHAMPION", cx, v.y + v.h * 0.08f, 54 * s, 4 * s);
-  float cw = 212 * s, ch = 330 * s, gap = 16 * s;
+  // Cards shrink (contents included) so the whole roster fits in a row.
+  float k = std::fmin(1.f, (1540 - (NCHARS - 1) * 16) / (NCHARS * 212.f)), cs = s * k;
+  float cw = 212 * cs, ch = 330 * cs, gap = 16 * s;
   float x0 = cx - (NCHARS * cw + (NCHARS - 1) * gap) / 2, y0 = v.y + v.h * 0.15f;
-  for (int i = 0; i < NCHARS; i++) drawCard(i, x0 + i * (cw + gap), y0, cw, ch, s);
+  for (int i = 0; i < NCHARS; i++) drawCard(i, x0 + i * (cw + gap), y0, cw, ch, cs);
   for (int i = 0; i < 2; i++) drawSlot(i, v, s);
   if (slots[0].locked && slots[1].locked) {
     float al = 0.5f + 0.5f * std::fabs(std::sin(t * 0.08f));
