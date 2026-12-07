@@ -5,6 +5,7 @@
 #include "../core/audio.h"
 #include "../core/bindings.h"
 #include "../core/input.h"
+#include "../core/platform.h"
 #include "../gfx/font.h"
 #include "screens.h"
 #include "widgets.h"
@@ -29,10 +30,12 @@ void TitleScreen::draw(App& app, const View& v) {
   float a = 0.45f + 0.55f * std::fabs(std::sin(t * 0.05f));
   UI::text("PRESS A / ENTER", cx, v.y + v.h * 0.7f, 30 * s, rgb255(255, 240, 210, a), CENTER, 0.14f);
   int pads = In::padCount();
+  bool touch = Platform::touch();
   std::string ps = pads ? std::to_string(pads) + (pads > 1 ? " CONTROLLERS DETECTED" : " CONTROLLER DETECTED")
-                        : "NO CONTROLLER DETECTED - KEYBOARD READY";
+                        : touch ? "TOUCH CONTROLS READY - CONTROLLERS WORK TOO" : "NO CONTROLLER DETECTED - KEYBOARD READY";
   UI::text(ps, cx, v.y + v.h * 0.7f + 44 * s, 18 * s, withA(WHITE, 0.5f));
-  UI::hint(Audio::enabled() ? "ESC TO QUIT   -   F11 FULLSCREEN" : "ESC TO QUIT   -   F11 FULLSCREEN   -   (NO AUDIO PLAYER FOUND)", v);
+  std::string quit = touch ? "BACK TO QUIT" : "ESC TO QUIT   -   F11 FULLSCREEN";
+  UI::hint(Audio::enabled() ? quit : quit + "   -   (NO AUDIO PLAYER FOUND)", v);
 }
 
 std::vector<ModeScreen::Item> ModeScreen::items(App& app) {
@@ -43,7 +46,7 @@ std::vector<ModeScreen::Item> ModeScreen::items(App& app) {
       {"LIVES: " + std::to_string(app.cfg.stocks), "< > TO CHANGE"},
       {"CONTROLS", "REBIND KEYBOARD AND CONTROLLER"},
       {"HOW TO PLAY", "GUARD, PARRY, COMBO"},
-      {"QUIT", "RETURN TO DESKTOP"},
+      {"QUIT", Platform::touch() ? "CLOSE THE GAME" : "RETURN TO DESKTOP"},
   };
 }
 void ModeScreen::enter(App&) { sel = 0; }

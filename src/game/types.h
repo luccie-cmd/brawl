@@ -11,7 +11,7 @@ enum Dir { HIGH = 0, MID = 1, LOW = 2, DOWN = 3, RISE = 4, NDIRS = 5 };
 
 // Every attack a fighter has. Ground and air versions share the light button;
 // heavy is a vow strike on the ground, a recovery / plunge in the air.
-enum Slot { NLIGHT, SLIGHT, DLIGHT, NAIR, SAIR, DAIR, RECOVERY, GPOUND, NSIG, SSIG, DSIG, NSLOTS };
+enum Slot { NLIGHT, SLIGHT, DLIGHT, NAIR, SAIR, DAIR, RECOVERY, GPOUND, NSIGN, SSIG, DSIG, NSLOTS };
 
 struct Intent {
   float mx = 0, my = 0;

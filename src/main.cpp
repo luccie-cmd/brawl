@@ -1,4 +1,5 @@
-// Ironvow — entry point: window, GL context, fixed 60 Hz simulation loop.
+// Ironvow — entry point: window, GL context, fixed 60 Hz simulation loop. (Android: src/android/)
+#ifndef __ANDROID__
 #include <algorithm>
 #include <cstdio>
 #include "core/audio.h"
@@ -127,3 +128,4 @@ int main(int argc, char** argv) {
   glfwTerminate();
   return 0;
 }
+#endif

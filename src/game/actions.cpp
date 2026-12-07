@@ -14,7 +14,7 @@ bool startAttack(Fighter& f, bool heavy, bool gc, bool combo) {
   bool down = in.my > 0.5f, side = std::fabs(in.mx) > 0.3f;
   if (f.guard) { down = f.stance == LOW; side = f.stance == MID; }  // attack from your stance
   int slot;
-  if (f.onGround || gc) slot = (heavy ? NSIG : NLIGHT) + (down ? 2 : side ? 1 : 0);
+  if (f.onGround || gc) slot = (heavy ? NSIGN : NLIGHT) + (down ? 2 : side ? 1 : 0);
   else if (!heavy) slot = down ? DAIR : side ? SAIR : NAIR;
   else if (down) slot = GPOUND;
   else if (f.recovered) return false;
@@ -37,7 +37,7 @@ void updAttack(Fighter& f) {
   Attack& a = f.atk;
   bool air = !f.onGround;
   // Feint: drop a vow strike early in its windup, or turn it into a grapple.
-  if (a.slot >= NSIG && f.t < f.startup() - 5 && (f.buf[B_DODGE] || (f.buf[B_BREAK] && !air))) {
+  if (a.slot >= NSIGN && f.t < f.startup() - 5 && (f.buf[B_DODGE] || (f.buf[B_BREAK] && !air))) {
     bool brk = !f.buf[B_DODGE];
     f.buf[B_DODGE] = f.buf[B_BREAK] = 0;
     f.hasAtk = 0; f.setState(St::Normal);
@@ -46,7 +46,7 @@ void updAttack(Fighter& f) {
     return;
   }
   // Hold heavy to charge a vow strike just before it comes out.
-  if (a.slot >= NSIG && f.t == f.startup() - 1 && f.inp.heavyHeld && a.charge < Fighter::MAX_CHARGE) { a.charge++; f.t--; }
+  if (a.slot >= NSIGN && f.t == f.startup() - 1 && f.inp.heavyHeld && a.charge < Fighter::MAX_CHARGE) { a.charge++; f.t--; }
 
   if (f.t < f.startup() && air && (a.slot == RECOVERY || a.slot == GPOUND)) { f.vx *= 0.85f; f.vy *= 0.6f; }
   if (!air) f.vx = approach(f.vx, 0, 0.9f);

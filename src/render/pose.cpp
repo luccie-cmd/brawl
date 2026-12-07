@@ -38,7 +38,7 @@ WPose attackPose(Fighter& f, const WPose& base, Pose& P) {
   float h = f.h();
   int t = f.t, rec = f.recoveryOf(m);
   WPose B = keyB(m.pose, h), C = keyC(m.pose, h);
-  bool sig = f.atk.slot >= NSIG;
+  bool sig = f.atk.slot >= NSIGN;
   if (sig) B.gx -= 6;
   if (t < f.startup()) {
     float k = easeOut((float)t / f.startup());

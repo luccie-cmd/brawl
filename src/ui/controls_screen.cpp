@@ -1,5 +1,5 @@
 // Controls screen: pick a device tab, select an action, press a new key / button.
-#include <GLFW/glfw3.h>
+#include "../core/keys.h"
 #include <algorithm>
 #include <cmath>
 #include "../core/audio.h"

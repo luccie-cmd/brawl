@@ -1,3 +1,5 @@
+// Desktop input through GLFW (Android: src/android/input_android.cpp).
+#ifndef __ANDROID__
 #include "input.h"
 #include <GLFW/glfw3.h>
 #include <cmath>
@@ -143,3 +145,4 @@ Intent intent(int dev) {
   return o;
 }
 }  // namespace In
+#endif

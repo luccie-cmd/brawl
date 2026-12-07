@@ -62,7 +62,7 @@ void tick(Fighter& f) {
   const Attack& a = f.atk;
   bool attacking = f.state == St::Attack && f.hasAtk;
   const Move& m = f.move();
-  A.glint = attacking && a.slot >= NSIG && f.t < f.startup() && f.startup() - f.t <= 13;
+  A.glint = attacking && a.slot >= NSIGN && f.t < f.startup() && f.startup() - f.t <= 13;
   Pose P = PoseSys::compute(f);
   A.pose = P; A.hasPose = true;
 

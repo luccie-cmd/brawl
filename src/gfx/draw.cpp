@@ -2,6 +2,7 @@
 #include <algorithm>
 #include <cmath>
 #include "gl.h"
+#include "gl_backend.h"
 
 // ---------- Paint / Path ----------
 Paint Paint::linear(Vec2 a, Vec2 b, Col ca, Col cb) {
@@ -89,27 +90,22 @@ void glBlend(bool add) {
 }  // namespace
 
 namespace D {
-void init() { vb.reserve(1 << 20); }
+void init() { vb.reserve(1 << 20); GLB::init(); }
 
 void beginFrame(int fbw, int fbh, float W, float H) {
   glViewport(0, 0, fbw, fbh);
   fbScale = fbw / W; viewH = H;
-  glMatrixMode(GL_PROJECTION); glLoadIdentity();
-  glOrtho(0, W, H, 0, -1, 1);
-  glMatrixMode(GL_MODELVIEW); glLoadIdentity();
-  glDisable(GL_DEPTH_TEST); glDisable(GL_CULL_FACE); glDisable(GL_TEXTURE_2D);
-  glEnable(GL_BLEND); glEnable(GL_MULTISAMPLE);
+  GLB::begin(W, H);
+  glDisable(GL_DEPTH_TEST); glDisable(GL_CULL_FACE);
+  glEnable(GL_BLEND);
   glAdd = true; glBlend(false);
-  glEnableClientState(GL_VERTEX_ARRAY); glEnableClientState(GL_COLOR_ARRAY);
   glClearColor(0.03f, 0.02f, 0.04f, 1); glClear(GL_COLOR_BUFFER_BIT);
   st = State(); stk.clear();
 }
 void endFrame() { flush(); noScissor(); }
 void flush() {
   if (vb.empty()) return;
-  glVertexPointer(2, GL_FLOAT, 6 * sizeof(float), vb.data());
-  glColorPointer(4, GL_FLOAT, 6 * sizeof(float), vb.data() + 2);
-  glDrawArrays(GL_TRIANGLES, 0, (GLsizei)(vb.size() / 6));
+  GLB::triangles(vb.data(), (int)(vb.size() / 6));
   vb.clear();
 }
 void additive(bool on) { st.add = on; glBlend(on); }

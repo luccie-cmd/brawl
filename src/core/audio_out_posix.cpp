@@ -1,6 +1,6 @@
 // Linux/Unix backend: stream raw PCM to the system player (pw-cat / paplay / aplay)
 // through a pipe, so no audio library has to be linked.
-#ifndef _WIN32
+#if !defined(_WIN32) && !defined(__ANDROID__)
 #include <fcntl.h>
 #include <unistd.h>
 #include <csignal>

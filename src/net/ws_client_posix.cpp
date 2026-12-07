@@ -1,4 +1,4 @@
-// WebSocket worker for Linux: POSIX sockets + OpenSSL.
+// WebSocket worker for Linux and Android: POSIX sockets + OpenSSL.
 #ifndef _WIN32
 #include <fcntl.h>
 #include <netdb.h>
@@ -14,6 +14,9 @@
 #include <random>
 #include "ws_client.h"
 #include "ws_frame.h"
+#ifdef __ANDROID__
+#include "../android/ca_store.h"
+#endif
 
 namespace {
 constexpr int TIMEOUT_MS = 8000;
@@ -75,7 +78,11 @@ struct Stream {
     if (fd < 0) return false;
     if (!u.secure) return true;
     ctx = SSL_CTX_new(TLS_client_method());
+#ifdef __ANDROID__
+    if (!ctx || !AndroidCa::load(ctx)) return false;
+#else
     if (!ctx || !SSL_CTX_set_default_verify_paths(ctx)) return false;
+#endif
     SSL_CTX_set_verify(ctx, SSL_VERIFY_PEER, nullptr);
     SSL_CTX_set_mode(ctx, SSL_MODE_ENABLE_PARTIAL_WRITE | SSL_MODE_ACCEPT_MOVING_WRITE_BUFFER);
     ssl = SSL_new(ctx);

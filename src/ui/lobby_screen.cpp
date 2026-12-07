@@ -1,6 +1,6 @@
 // Online lobby: connection status, both players pick champions, host picks the
 // stage, both ready up -> the host starts the match on both machines.
-#include <GLFW/glfw3.h>
+#include "../core/keys.h"
 #include <cmath>
 #include "../core/audio.h"
 #include "../core/input.h"

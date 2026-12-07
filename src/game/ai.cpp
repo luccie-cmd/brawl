@@ -78,7 +78,7 @@ Intent AI::think(Fighter& f, Fighter* o) {
   techRoll = -1;
   if (f.state == St::Grabbing) { in.mx = f.x >= g.x + g.w / 2 ? 1.f : -1.f; return in; }  // toward the nearest edge
   // Feint vow strikes that are about to run into the right guard.
-  if (p.exact && f.state == St::Attack && f.atk.slot >= NSIG && o->guard && o->stance == Duel::zoneOf(f.move()) &&
+  if (p.exact && f.state == St::Attack && f.atk.slot >= NSIGN && o->guard && o->stance == Duel::zoneOf(f.move()) &&
       f.t == f.startup() - 8 && frand() < p.gb) {
     (frand() < 0.6f ? in.gb : in.dodge) = true;
     return in;
@@ -121,7 +121,7 @@ bool AI::defend(Fighter& f, Fighter& o, Intent& in) {
   if (o.state != St::Attack || !o.hasAtk) return false;
   const Move& m = o.move();
   int left = o.startup() - o.t;
-  bool feint = f.state == St::Attack && f.atk.slot >= NSIG && f.t < f.startup() - 6 && left < f.startup() - f.t;
+  bool feint = f.state == St::Attack && f.atk.slot >= NSIGN && f.t < f.startup() - 6 && left < f.startup() - f.t;
   if (f.state != St::Normal && f.state != St::Blockstun && !feint) return false;
   if (seenId != o.atk.id) {
     seenId = o.atk.id;
@@ -147,7 +147,7 @@ bool AI::defend(Fighter& f, Fighter& o, Intent& in) {
 bool AI::attack(Fighter& f, Fighter& o, int window, Intent& in) {
   float dir = o.x >= f.x ? 1.f : -1.f;
   int slots[6], n = 0;
-  if (f.onGround) for (int s : {NLIGHT, SLIGHT, DLIGHT, NSIG, SSIG, DSIG}) slots[n++] = s;
+  if (f.onGround) for (int s : {NLIGHT, SLIGHT, DLIGHT, NSIGN, SSIG, DSIG}) slots[n++] = s;
   else for (int s : {NAIR, SAIR, DAIR, RECOVERY, GPOUND}) if (s != RECOVERY || !f.recovered) slots[n++] = s;
   int best = -1;
   float bestScore = 0;
@@ -166,7 +166,7 @@ bool AI::attack(Fighter& f, Fighter& o, int window, Intent& in) {
     if (!overlap(hb, hurt)) continue;
     float kb = Combat::knockback(m.base, m.growth, o.damage, o.def->weight());
     float score = m.dmg + (kb > 26 ? kb : 0) + m.stun * 0.25f + frand() * (p.exact ? 4 : 12);
-    if (window == 0) score -= su * 0.9f + m.recovery * 0.3f + (slots[i] >= NSIG ? 8 : 0);  // unsafe in neutral
+    if (window == 0) score -= su * 0.9f + m.recovery * 0.3f + (slots[i] >= NSIGN ? 8 : 0);  // unsafe in neutral
     if (slots[i] == GPOUND && o.x < f.game->stage.ground.x) continue;
     if (best < 0 || score > bestScore) { best = slots[i]; bestScore = score; }
   }

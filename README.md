@@ -34,9 +34,16 @@ make                  # builds everything into dist/
 | `dist/linux/ironvow` | Linux game (system GLFW, OpenGL, OpenSSL) |
 | `dist/windows/ironvow.exe` | Windows 10/11 game, single standalone file |
 | `dist/linux/ironvow-server` | Matchmaking server, fully static |
+| `dist/android/ironvow.apk` | Android 8+ game (`make android`) |
 
 Needs a C++17 compiler plus GLFW 3.3+ and OpenSSL dev files; the Windows build
 and the static server also need [zig](https://ziglang.org).
+
+`make android` builds the APK without Gradle. The first run installs the Android
+SDK + NDK into `~/Android/Sdk` (or `$ANDROID_HOME`, ~2.5 GB, needs Java 17+) and
+builds OpenSSL for each ABI; later runs are incremental. It signs with the standard
+debug key; set `ANDROID_KEYSTORE`, `ANDROID_KEY_ALIAS` and `ANDROID_KEYSTORE_PASS`
+to use your own. Install with `adb install -r dist/android/ironvow.apk`.
 
 Optional flags: `--fullscreen`, `--demo [--stage N] [--chars A B]`, `--host`,
 `--join ADDR`, `--server URL`, `--scene title|mode|help|controls|online|select|stage`.
@@ -76,6 +83,12 @@ locally: `ironvow-server 8791`, then start the games with `--server ws://127.0.0
 | Pause | Start | Esc | Num + |
 
 Rebind everything in **Main menu > Controls**.
+
+On Android, on-screen controls appear: a d-pad with A / B in menus, and a floating
+stick (touch anywhere on the left) with JUMP, LIGHT, HEAVY, DODGE, GUARD and GRAB in
+fights. Slide the thumb from GUARD onto HEAVY to parry. The pause button sits at the top centre,
+and the system back gesture works as Esc. Bluetooth / USB controllers and keyboards work
+as on desktop, and the on-screen controls hide while one is in use.
 
 ### Duelling
 

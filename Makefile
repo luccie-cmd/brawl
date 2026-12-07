@@ -2,9 +2,11 @@
 #   dist/linux/ironvow             Linux game (uses the system GLFW + OpenGL)
 #   dist/linux/ironvow-server      matchmaking + relay server (fully static, any x86-64 Linux)
 #   dist/windows/ironvow.exe       Windows 10/11 game (standalone)
+#   dist/android/ironvow.apk       Android 8+ game (`make android`, not part of `make`)
 # Requirements: a C++17 compiler + GLFW 3.3 + OpenSSL dev files for the Linux game, and
 # zig (https://ziglang.org) for the Windows builds and the static server.
-# Sub-targets: `make linux`, `make windows`, `make run`, `make clean`.
+# Sub-targets: `make linux`, `make windows`, `make android`, `make run`, `make clean`.
+# Android: tools/build-android.sh installs the Android SDK + NDK on first use.
 
 CXX      ?= g++
 CXXFLAGS ?= -std=c++17 -O2 -Wall -Wextra
@@ -52,10 +54,15 @@ else
 	./tools/build-windows.sh
 endif
 
+# Android APK (NDK, no Gradle; incremental). Sources under src/android/ and
+# android/ (Java activity, manifest, resources).
+android:
+	./tools/build-android.sh
+
 run: $(LINUX_GAME)
 	./$(LINUX_GAME)
 
 clean:
 	rm -rf build dist ironvow ironvow-server
 
-.PHONY: all linux windows run clean
+.PHONY: all linux windows android run clean

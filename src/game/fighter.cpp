@@ -36,7 +36,7 @@ bool Fighter::isInvuln() const {
 
 int Fighter::startupOf(int slot, bool chained) const {
   int su = moveFor(*def, weapon, slot).startup;
-  if (chained || (slot > DLIGHT && slot < NSIG)) return su;
+  if (chained || (slot > DLIGHT && slot < NSIGN)) return su;
   return OPENER + (slot <= DLIGHT ? 3 + su / 2 : su);  // light openers are closer in speed than follow-ups
 }
 

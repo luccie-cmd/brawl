@@ -63,7 +63,7 @@ const Move W[NWEAPONS][8] = {
 }  // namespace
 
 const Move& moveFor(const CharDef& d, Weapon w, int slot) {
-  return slot < NSIG ? W[(int)w][slot] : signatureFor(d, w, slot - NSIG);
+  return slot < NSIGN ? W[(int)w][slot] : signatureFor(d, w, slot - NSIGN);
 }
 
 const char* weaponName(Weapon w) {

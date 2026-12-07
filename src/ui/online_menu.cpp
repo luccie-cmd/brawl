@@ -1,6 +1,5 @@
 // Online menu: quick match and room codes through the matchmaking server, plus
 // direct host / join by address for LAN and VPN play.
-#include <GLFW/glfw3.h>
 #include <cctype>
 #include <cmath>
 #include <cstring>
@@ -8,6 +7,8 @@
 #include "../core/audio.h"
 #include "../core/bindings.h"
 #include "../core/input.h"
+#include "../core/keys.h"
+#include "../core/platform.h"
 #include "screens.h"
 #include "widgets.h"
 
@@ -41,15 +42,20 @@ void OnlineScreen::update(App& app) {
   };
   if (editing) {
     std::string& field = sel == JOIN ? code : app.joinAddr;
-    for (char c : In::typedText()) {
+    auto type = [&](char c) {
       char u = (char)std::toupper((unsigned char)c);
       if (sel == JOIN) { if (std::strchr(Online::CODE_CHARS, u) && field.size() < (size_t)Online::CODE_LEN) field += u; }
       else if (addressChar(c) && field.size() < 48) field += c;
-    }
+    };
+    std::string reply;  // from the platform text box (Android)
+    int boxed = Platform::textReply(reply);
+    if (boxed < 0) { editing = false; Audio::back(); return; }
+    if (boxed > 0) { field.clear(); for (char c : reply) type(c); }
+    for (char c : In::typedText()) type(c);
     int key = In::capturedKey();
     if (key == GLFW_KEY_BACKSPACE && !field.empty()) field.pop_back();
     if (key == GLFW_KEY_ESCAPE) { editing = false; Audio::back(); }
-    if (key != GLFW_KEY_ENTER && key != GLFW_KEY_KP_ENTER) return;
+    if (boxed <= 0 && key != GLFW_KEY_ENTER && key != GLFW_KEY_KP_ENTER) return;
     if (sel == JOIN) {
       if (code.size() != (size_t)Online::CODE_LEN) { msg = "ROOM CODES HAVE 5 CHARACTERS"; Audio::back(); return; }
       start([&](Session& s) { s.find(Find::Join, code); });
@@ -71,7 +77,13 @@ void OnlineScreen::update(App& app) {
     case CREATE: start([](Session& s) { s.find(Find::Create); }); break;
     case LAN_HOST: start([](Session& s) { s.host(Net::DEFAULT_PORT); }); break;
     case JOIN:
-    case LAN_JOIN: editing = true; Audio::ui(); break;
+      editing = true; Audio::ui();
+      Platform::askText(Platform::ROOM_CODE, "ROOM CODE", code);
+      break;
+    case LAN_JOIN:
+      editing = true; Audio::ui();
+      Platform::askText(Platform::ADDRESS, "ADDRESS (IP:PORT)", app.joinAddr);
+      break;
     default: Audio::back(); app.go(ScreenId::Mode); break;
   }
 }
@@ -98,5 +110,6 @@ void OnlineScreen::draw(App& app, const View& v) {
   for (int i = 0; i < NROWS; i++)
     UI::button(items[i].label, cx - bw / 2, y0 + i * (bh + 14 * s), bw, i == BACK ? bh * 0.7f : bh, i == sel, items[i].sub);
   if (!msg.empty()) UI::text(msg, cx, y0 + NROWS * (bh + 14 * s) + 14 * s, 18 * s, hex(0xff8a7a), CENTER, 0.14f);
-  UI::hint(editing ? "TYPE OR CTRL+V     ENTER CONNECT     ESC CANCEL" : "UP / DOWN SELECT     A / ENTER CHOOSE     B / ESC BACK", v);
+  if (editing && Platform::touch()) UI::hint("ENTER THE TEXT IN THE BOX     CANCEL TO GO BACK", v);
+  else UI::hint(editing ? "TYPE OR CTRL+V     ENTER CONNECT     ESC CANCEL" : "UP / DOWN SELECT     A / ENTER CHOOSE     B / ESC BACK", v);
 }

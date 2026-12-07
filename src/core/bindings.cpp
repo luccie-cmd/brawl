@@ -1,5 +1,5 @@
 #include "bindings.h"
-#include <GLFW/glfw3.h>
+#include "keys.h"
 #include <algorithm>
 #include <cctype>
 #include <cstdlib>
@@ -45,8 +45,10 @@ void defaults(int p) {
 
 std::string keyName(int k) {
   if ((k >= GLFW_KEY_A && k <= GLFW_KEY_Z) || (k >= GLFW_KEY_0 && k <= GLFW_KEY_9)) {
+#ifndef __ANDROID__
     const char* n = glfwGetKeyName(k, 0);  // layout-aware (AZERTY etc.)
     if (n && n[0] && !n[1] && std::isalnum((unsigned char)n[0])) return std::string(1, (char)std::toupper(n[0]));
+#endif
     return std::string(1, (char)k);
   }
   if (k >= GLFW_KEY_KP_0 && k <= GLFW_KEY_KP_9) return "NUM " + std::to_string(k - GLFW_KEY_KP_0);

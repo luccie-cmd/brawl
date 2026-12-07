@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A sword over an ember glow, kept inside the adaptive icon's 66 dp safe zone. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <path android:fillColor="#40E8673C"
+        android:pathData="M54,30 m-24,24 a24,24 0 1,0 48,0 a24,24 0 1,0 -48,0" />
+    <path android:fillColor="#E9E1D2" android:pathData="M54,22 L59,30 L58,66 L50,66 L49,30 Z" />
+    <path android:fillColor="#B8AE9C" android:pathData="M54,22 L59,30 L58,66 L54,66 Z" />
+    <path android:fillColor="#F1C46A" android:pathData="M39,66 L69,66 L69,71 L39,71 Z" />
+    <path android:fillColor="#7A4A2A" android:pathData="M51.5,71 L56.5,71 L56.5,82 L51.5,82 Z" />
+    <path android:fillColor="#F1C46A"
+        android:pathData="M54,85.5 m-4,0 a4,4 0 1,0 8,0 a4,4 0 1,0 -8,0" />
+</vector>
