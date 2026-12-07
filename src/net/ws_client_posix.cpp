@@ -1,10 +1,7 @@
-// WebSocket worker for Linux and Android: POSIX sockets + OpenSSL.
+// Server link for Linux and Android: POSIX sockets + OpenSSL. wss:// URLs use the
+// HTTP/2 streaming transport (h2_link_posix.cpp) when the server offers HTTP/2,
+// everything else a WebSocket.
 #ifndef _WIN32
-#include <fcntl.h>
-#include <netdb.h>
-#include <netinet/in.h>
-#include <netinet/tcp.h>
-#include <openssl/ssl.h>
 #include <poll.h>
 #include <sys/eventfd.h>
 #include <sys/socket.h>
@@ -12,91 +9,13 @@
 #include <cerrno>
 #include <csignal>
 #include <random>
+#include "h2_link.h"
+#include "tls_stream.h"
 #include "ws_client.h"
 #include "ws_frame.h"
-#ifdef __ANDROID__
-#include "../android/ca_store.h"
-#endif
 
 namespace {
-constexpr int TIMEOUT_MS = 8000;
-
-int dial(const WsUrl& u) {
-  addrinfo hints{}, *res = nullptr;
-  hints.ai_socktype = SOCK_STREAM;
-  if (getaddrinfo(u.host.c_str(), std::to_string(u.port).c_str(), &hints, &res) != 0) return -1;
-  int fd = -1;
-  for (addrinfo* a = res; a && fd < 0; a = a->ai_next) {
-    int s = socket(a->ai_family, SOCK_STREAM | SOCK_NONBLOCK | SOCK_CLOEXEC, 0);
-    if (s < 0) continue;
-    int err = 0;
-    socklen_t len = sizeof err;
-    pollfd p{s, POLLOUT, 0};
-    if ((connect(s, a->ai_addr, a->ai_addrlen) == 0 || errno == EINPROGRESS) && poll(&p, 1, 3000) == 1 &&
-        getsockopt(s, SOL_SOCKET, SO_ERROR, &err, &len) == 0 && err == 0) fd = s;
-    else ::close(s);
-  }
-  freeaddrinfo(res);
-  int one = 1;
-  if (fd >= 0) setsockopt(fd, IPPROTO_TCP, TCP_NODELAY, &one, sizeof one);
-  return fd;
-}
-
-// Non-blocking stream, TLS or plain. read/write return >0 bytes, 0 = try later, -1 = closed.
-struct Stream {
-  int fd = -1;
-  SSL_CTX* ctx = nullptr;
-  SSL* ssl = nullptr;
-  short want = 0;  // extra poll event TLS is waiting for
-
-  ~Stream() {
-    if (ssl) SSL_free(ssl);
-    if (ctx) SSL_CTX_free(ctx);
-    if (fd >= 0) ::close(fd);
-  }
-  int result(int r) {
-    if (r > 0) return r;
-    int e = SSL_get_error(ssl, r);
-    if (e == SSL_ERROR_WANT_READ) return 0;
-    if (e == SSL_ERROR_WANT_WRITE) { want = POLLOUT; return 0; }
-    return -1;
-  }
-  int plain(ssize_t r, bool reading) {
-    if (r > 0) return (int)r;
-    if (r == 0 && reading) return -1;
-    return errno == EAGAIN || errno == EINTR ? 0 : -1;
-  }
-  int read(char* b, int n) { return ssl ? result(SSL_read(ssl, b, n)) : plain(::recv(fd, b, n, 0), true); }
-  int write(const char* b, int n) { return ssl ? result(SSL_write(ssl, b, n)) : plain(::send(fd, b, n, MSG_NOSIGNAL), false); }
-  bool wait(short ev) {
-    pollfd p{fd, (short)(ev | want), 0};
-    want = 0;
-    return poll(&p, 1, TIMEOUT_MS) == 1;
-  }
-  bool connect(const WsUrl& u) {
-    fd = dial(u);
-    if (fd < 0) return false;
-    if (!u.secure) return true;
-    ctx = SSL_CTX_new(TLS_client_method());
-#ifdef __ANDROID__
-    if (!ctx || !AndroidCa::load(ctx)) return false;
-#else
-    if (!ctx || !SSL_CTX_set_default_verify_paths(ctx)) return false;
-#endif
-    SSL_CTX_set_verify(ctx, SSL_VERIFY_PEER, nullptr);
-    SSL_CTX_set_mode(ctx, SSL_MODE_ENABLE_PARTIAL_WRITE | SSL_MODE_ACCEPT_MOVING_WRITE_BUFFER);
-    ssl = SSL_new(ctx);
-    if (!ssl || !SSL_set_tlsext_host_name(ssl, u.host.c_str()) || !SSL_set1_host(ssl, u.host.c_str())) return false;
-    SSL_set_fd(ssl, fd);
-    for (;;) {
-      int r = result(SSL_connect(ssl));
-      if (r) return r > 0;
-      if (!wait(POLLIN)) return false;
-    }
-  }
-};
-
-bool upgrade(Stream& s, const WsUrl& u, std::string& rest) {
+bool upgrade(TlsStream& s, const WsUrl& u, std::string& rest) {
   std::string req = "GET / HTTP/1.1\r\nHost: " + u.host + "\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n"
                     "Sec-WebSocket-Key: aXJvbnZvdy1icmF3bGVyIQ==\r\nSec-WebSocket-Version: 13\r\nUser-Agent: Ironvow\r\n\r\n";
   while (!req.empty()) {
@@ -115,7 +34,7 @@ bool upgrade(Stream& s, const WsUrl& u, std::string& rest) {
   return ok;
 }
 
-void pump(WsLink& l, Stream& s, std::string rest) {
+void pump(WsLink& l, TlsStream& s, std::string rest) {
   std::mt19937 rng(std::random_device{}());
   Ws::Decoder dec;
   dec.buf.swap(rest);
@@ -170,9 +89,13 @@ void wake(WsLink& l) {
 }
 void run(std::shared_ptr<WsLink> l, WsUrl url) {
   {
-    Stream s;
+    static const std::string ALPN("\x02" "h2" "\x08" "http/1.1", 12);
+    TlsStream s;
     std::string rest;
-    if (s.connect(url) && upgrade(s, url, rest)) {
+    bool ok = s.connect(url, url.secure ? ALPN : std::string());
+    if (ok && s.protocol() == "h2") {
+      H2Link::run(*l, s, url);
+    } else if (ok && upgrade(s, url, rest)) {
       l->state = WsLink::Open;
       pump(*l, s, rest);
     }

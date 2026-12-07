@@ -1,10 +1,13 @@
-// WebSocket worker for Windows: WinHTTP (Windows 8+), which brings its own TLS.
+// Server link for Windows: WinHTTP (Windows 8+), which brings its own TLS. wss://
+// URLs use the HTTP/2 streaming transport (h2_link_win.cpp) when available,
+// everything else a WebSocket.
 #ifdef _WIN32
 #define WIN32_LEAN_AND_MEAN
 #define NOMINMAX
 #include <windows.h>
 #include <winhttp.h>
 #include <thread>
+#include "h2_link_win.h"
 #include "ws_client.h"
 
 namespace {
@@ -56,6 +59,11 @@ namespace WsImpl {
 bool prepare(WsLink&) { return true; }
 void wake(WsLink& l) { l.cv.notify_all(); }
 void run(std::shared_ptr<WsLink> l, WsUrl url) {
+  if (url.secure && H2LinkWin::run(*l, url) == H2LinkWin::DONE) {
+    { std::lock_guard<std::mutex> lk(l->mtx); l->state = WsLink::Closed; }
+    l->cv.notify_all();
+    return;
+  }
   Handle session, conn;
   HINTERNET ws = connectWs(url, session, conn);
   if (!ws) { l->state = WsLink::Closed; return; }

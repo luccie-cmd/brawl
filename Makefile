@@ -15,8 +15,8 @@ LDLIBS   += $(shell pkg-config --libs glfw3 openssl) -lGL -lm -lpthread
 
 SRC       := $(shell find src -name '*.cpp' -not -path 'src/server/*')
 OBJ       := $(SRC:src/%.cpp=build/linux/%.o)
-SERVER_SRC := $(wildcard src/server/*.cpp) src/net/ws_frame.cpp
-SERVER_HDR := $(wildcard src/server/*.h) src/net/ws_frame.h src/net/online_proto.h
+SERVER_SRC := $(wildcard src/server/*.cpp) src/net/ws_frame.cpp src/net/stream_proto.cpp
+SERVER_HDR := $(wildcard src/server/*.h) src/net/ws_frame.h src/net/online_proto.h src/net/stream_proto.h
 ZIG       := $(shell command -v zig 2>/dev/null)
 
 LINUX_GAME  := dist/linux/ironvow

@@ -58,7 +58,9 @@ Main menu > **Online**:
 
 Quick matches get a random map each time. In a room, the host picks the map: up / down to the map row, then left / right.
 
-No port forwarding. Players connect through `wss://brawl.luccie.dev`, switch to a
+No port forwarding. Players connect through `wss://brawl.luccie.dev` (over HTTP/2:
+an event stream down and POSTs up, since Cloudflare carries WebSockets only over
+HTTP/1.1; plain `ws://` servers still get a WebSocket), switch to a
 direct UDP connection when their networks allow it, and fall back to the server
 if that connection drops. Rollback netcode; both players need the same version.
 

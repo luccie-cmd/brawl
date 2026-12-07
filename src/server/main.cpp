@@ -1,5 +1,6 @@
-// ironvow-server: matchmaking + relay over WebSockets, meant to sit behind a
-// Cloudflare tunnel (which adds TLS).  Usage: ironvow-server [port] [bind address]
+// ironvow-server: matchmaking + relay over WebSockets or the HTTP streaming
+// transport (net/stream_proto.h), meant to sit behind a Cloudflare tunnel (which
+// adds TLS and HTTP/2).  Usage: ironvow-server [port] [bind address]
 #include <arpa/inet.h>
 #include <fcntl.h>
 #include <netinet/tcp.h>
@@ -11,20 +12,24 @@
 #include <csignal>
 #include <cstdio>
 #include <cstdlib>
+#include "../net/stream_proto.h"
 #include "../net/ws_frame.h"
 #include "handshake.h"
 #include "hub.h"
+#include "streams.h"
 
 namespace {
 constexpr size_t MAX_CLIENTS = 400, MAX_PER_IP = 10, RELAY_BACKLOG = 4096, MAX_BACKLOG = 65536;
-constexpr double HTTP_TIMEOUT = 10, IDLE_TIMEOUT = 70;
+constexpr double HTTP_TIMEOUT = 10, IDLE_TIMEOUT = 70, STREAM_KEEPALIVE = 15;
 
 struct Client {
   int fd = -1;
-  bool ws = false, closing = false;
-  double seen = 0;
-  std::string ip, out;
+  bool ws = false, sse = false, closing = false;  // WebSocket / event stream (else plain HTTP)
+  double seen = 0, sent = 0;
+  std::string ip, out, token;
   Ws::Decoder in;
+  uint32_t nextSeq = 0;                     // event stream: next POST to apply
+  std::map<uint32_t, std::string> pending;  // POSTs that arrived early
 };
 
 double now() {
@@ -33,7 +38,9 @@ double now() {
 }
 
 std::map<int, Client> clients;
+std::map<std::string, int> tokens;  // event-stream session token -> client id
 Hub hub;
+std::mt19937_64 tokenRng{std::random_device{}()};
 
 void flush(Client& c) {
   while (!c.out.empty()) {
@@ -50,28 +57,68 @@ void deliver() {
     if (it == clients.end()) continue;
     Client& c = it->second;
     if (o.realtime && c.out.size() > RELAY_BACKLOG) continue;  // stale packets are worse than lost ones
-    Ws::encode(c.out, Ws::BINARY, o.msg.data(), o.msg.size(), 0);
+    if (c.sse) { c.out += Streams::chunk(StreamProto::event(o.msg.data(), o.msg.size())); c.sent = now(); }
+    else Ws::encode(c.out, Ws::BINARY, o.msg.data(), o.msg.size(), 0);
     if (c.out.size() > MAX_BACKLOG) c.closing = true;
     flush(c);
   }
   hub.outbox.clear();
 }
 
-void http(Client& c) {
+bool allowIp(Client& c, const std::string& req) {
+  c.ip = Http::header(req, "CF-Connecting-IP");
+  size_t sameIp = 0;
+  for (const auto& o : clients) sameIp += !c.ip.empty() && o.second.ip == c.ip;
+  return sameIp <= MAX_PER_IP;
+}
+
+// Client messages from one POST, applied in the order the client sent the POSTs.
+void post(Client& c, const Streams::Post& p, const std::string& body) {
+  auto it = tokens.find(p.token);
+  if (it == tokens.end() || clients[it->second].closing) { c.out += Streams::reply(404); c.closing = true; return; }
+  int sid = it->second;
+  Client& s = clients[sid];
+  s.seen = now();
+  if (p.seq >= s.nextSeq && p.seq < s.nextSeq + 256) s.pending[p.seq] = body;
+  for (auto q = s.pending.find(s.nextSeq); q != s.pending.end() && !s.closing; q = s.pending.find(++s.nextSeq)) {
+    std::vector<Hub::Bytes> msgs;
+    if (!StreamProto::unpack(q->second, msgs)) s.closing = true;
+    for (const Hub::Bytes& m : msgs) if (!s.closing && !hub.message(sid, m)) s.closing = true;
+    s.pending.erase(q);
+  }
+  c.out += Streams::reply(204);
+  c.closing = true;
+}
+
+void http(int id, Client& c) {
   std::string& b = c.in.buf;
   size_t end = b.find("\r\n\r\n");
   if (end == std::string::npos) { if (b.size() > 8192) c.closing = true; return; }
   std::string req = b.substr(0, end + 4), key = Http::header(req, "Sec-WebSocket-Key");
+  if (Streams::isPost(req)) {
+    Streams::Post p = Streams::parsePost(req);
+    if (!p.ok) { c.out += Streams::reply(400); c.closing = true; return; }
+    if (b.size() < end + 4 + p.length) return;  // body still arriving
+    post(c, p, b.substr(end + 4, p.length));
+    b.clear();
+    return;
+  }
   b.erase(0, end + 4);
+  if (Streams::isStream(req)) {
+    if (!allowIp(c, req)) { c.closing = true; return; }
+    c.sse = true;
+    c.token = Streams::newToken(tokenRng);
+    tokens[c.token] = id;
+    c.out += Streams::head() + Streams::chunk("data: !" + c.token + "\n\n");
+    c.sent = now();
+    return;
+  }
   if (key.empty() || key.size() > 64) {
     c.out += Http::page("Ironvow matchmaking server is online.\nMatches in progress: " + std::to_string(hub.matches()) + "\n");
     c.closing = true;
     return;
   }
-  c.ip = Http::header(req, "CF-Connecting-IP");
-  size_t sameIp = 0;
-  for (const auto& o : clients) sameIp += !c.ip.empty() && o.second.ip == c.ip;
-  if (sameIp > MAX_PER_IP) { c.closing = true; return; }
+  if (!allowIp(c, req)) { c.closing = true; return; }
   c.out += Http::upgradeReply(key);
   c.ws = true;
 }
@@ -81,8 +128,9 @@ void receive(int id, Client& c) {
   ssize_t n = recv(c.fd, b, sizeof b, 0);
   if (n == 0 || (n < 0 && errno != EAGAIN && errno != EINTR)) { c.closing = true; c.out.clear(); return; }
   if (n < 0) return;
+  if (c.sse) return;  // nothing more is expected on an event stream
   c.in.buf.append(b, (size_t)n);
-  if (!c.ws) http(c);
+  if (!c.ws) http(id, c);
   while (c.ws && !c.closing) {
     Ws::Decoder::Result r = c.in.next(true);
     if (r == Ws::Decoder::NeedMore) break;
@@ -138,8 +186,10 @@ int main(int argc, char** argv) {
     double t = now();
     for (auto it = clients.begin(); it != clients.end();) {
       Client& c = it->second;
-      if (t - c.seen > (c.ws ? IDLE_TIMEOUT : HTTP_TIMEOUT)) { c.closing = true; c.out.clear(); }
+      if (t - c.seen > (c.ws || c.sse ? IDLE_TIMEOUT : HTTP_TIMEOUT)) { c.closing = true; c.out.clear(); }
+      if (c.sse && !c.closing && t - c.sent > STREAM_KEEPALIVE) { c.out += Streams::chunk(":\n\n"); c.sent = t; flush(c); }
       if (!c.closing) { ++it; continue; }
+      if (!c.token.empty()) tokens.erase(c.token);
       flush(c);
       close(c.fd);
       hub.gone(it->first);
